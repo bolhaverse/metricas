@@ -1,0 +1,13 @@
+# Changelog
+
+All notable changes to metricas. Versions follow [SemVer](https://semver.org/); images are
+published as `registry.gutocarvalho.net/images/metricas:<version>-<build>`.
+
+## 0.1.0 — 2026-11-16
+
+- Primeira versão / first version. Uma página pública com o tamanho do bolha.us: dados enviados,
+  velocidade, acessos e tarefas nos bastidores, hoje e nos últimos 7 dias, com gráficos, recordes
+  e quem está conectado agora. Os números são somados a cada 10 minutos; a página nunca consulta
+  nada na hora da visita. / One public page with how big bolha.us is: data sent, speed, requests
+  and background tasks, today and over the last 7 days, with charts, records and who is connected
+  right now. Numbers are added up every 10 minutes; a visit never triggers a query.

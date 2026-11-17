@@ -1,0 +1,74 @@
+{{template "head" .}}
+<section class="hero">
+  <p class="kicker">{{.T.kicker}}</p>
+  <h1>{{.T.h1_a}} <em>{{.T.h1_em}}</em></h1>
+  <p class="lede">{{.T.lede}}</p>
+  {{if .M.Ready}}<div class="stamp"><i></i>{{.M.Updated}} · {{.M.Next}}</div>{{if .M.Stale}}<p class="late">{{.M.Stale}}</p>{{end}}{{end}}
+</section>
+{{if not .M.Ready}}
+<p class="soon">{{.T.collecting}}</p>
+{{else}}
+<div class="periods" role="radiogroup" aria-label="{{.T.period}}">
+  <input type="radio" name="p" id="p-h" checked><label for="p-h">{{.T.p_today}}</label>
+  <input type="radio" name="p" id="p-w"><label for="p-w">{{.T.p_week}}</label>
+</div>
+
+<section class="tiles">
+  {{range .M.Tiles}}<div class="tile{{if .Hl}} hl{{end}}{{if .Live}} live{{end}}">
+    <div class="lab">{{.Label}}</div>
+    {{if .Periodic}}<div class="val p-h">{{.Today.V}}{{if .Today.U}}<small>{{.Today.U}}</small>{{end}}</div><div class="val p-w">{{.Week.V}}{{if .Week.U}}<small>{{.Week.U}}</small>{{end}}</div>
+    {{else}}<div class="val">{{.Today.V}}{{if .Today.U}}<small>{{.Today.U}}</small>{{end}}</div>{{end}}
+    {{if .SubWeek}}<div class="sub p-h">{{.Sub}}</div><div class="sub p-w">{{.SubWeek}}</div>{{else if .Sub}}<div class="sub">{{.Sub}}</div>{{end}}
+  </div>
+  {{end}}
+</section>
+
+<div class="cat"><h2>{{.T.s_net}}</h2><span class="rule"></span><span class="note">{{.T.s_net_note}}</span></div>
+<div class="two">
+  <div class="card chartcard"><h3>{{.T.ch_bytes}} <small>{{.T.days7}}</small></h3>{{template "week" .M.TrafficBars}}</div>
+  <div class="card"><h3>{{.T.dest_title}} <small class="p-h">{{.T.today}}</small><small class="p-w">{{.T.days7}}</small></h3>
+    <ul class="bars p-h">{{range .M.DestToday}}{{template "row" .}}{{end}}</ul>
+    <ul class="bars p-w">{{range .M.DestWeek}}{{template "row" .}}{{end}}</ul>
+    {{if .M.Hit}}<p class="emptyrow">{{.M.Hit}}</p>{{end}}
+  </div>
+</div>
+
+<div class="cat"><h2>{{.T.s_reqs}}</h2><span class="rule"></span><span class="note">{{.T.s_reqs_note}}</span></div>
+<div class="two">
+  <div class="card chartcard"><h3>{{.T.ch_reqs}} <small>{{.T.days7}}</small></h3>{{template "week" .M.ReqBars}}</div>
+  <div class="card"><h3>{{.T.who_title}} <small class="p-h">{{.T.today}}</small><small class="p-w">{{.T.days7}}</small></h3>
+    <ul class="bars p-h">{{range .M.WhoToday}}{{template "row" .}}{{end}}</ul>
+    <ul class="bars p-w">{{range .M.WhoWeek}}{{template "row" .}}{{end}}</ul>
+  </div>
+</div>
+
+<div class="cat"><h2>{{.T.s_jobs}}</h2><span class="rule"></span><span class="note">{{.T.s_jobs_note}}</span></div>
+<div class="what">
+  {{range .M.Cards}}<div class="tile"><div class="lab">{{.Label}}</div><div class="val p-h">{{.Today}}</div><div class="val p-w">{{.Week}}</div><p>{{.Desc}}</p></div>
+  {{end}}
+</div>
+<div class="card chartcard gapcard"><h3>{{.T.ch_jobs}} <small>{{.T.days7}}</small></h3>{{template "week" .M.Jobs}}</div>
+
+{{if .M.Records}}<div class="cat"><h2>{{.T.s_rec}}</h2><span class="rule"></span><span class="note">{{.M.Since}}</span></div>
+<div class="tiles rec">
+  {{range .M.Records}}<div class="tile"><div class="lab">{{.Label}}</div><div class="val">{{.Today.V}}{{if .Today.U}}<small>{{.Today.U}}</small>{{end}}</div><div class="sub">{{.Sub}}</div></div>
+  {{end}}
+</div>{{end}}
+
+<div class="cat"><h2>{{.T.s_how}}</h2><span class="rule"></span></div>
+<dl class="legend">
+  <div><dt><span class="pill accent">{{.T.l_bytes}}</span></dt><dd>{{.T.l_bytes_d}}</dd></div>
+  <div><dt><span class="pill">{{.T.l_speed}}</span></dt><dd>{{.T.l_speed_d}}</dd></div>
+  <div><dt><span class="pill">{{.T.l_reqs}}</span></dt><dd>{{.T.l_reqs_d}}</dd></div>
+  <div><dt><span class="pill">{{.T.l_jobs}}</span></dt><dd>{{.T.l_jobs_d}}</dd></div>
+  <div><dt><span class="pill">{{.T.l_live}}</span></dt><dd>{{.T.l_live_d}}</dd></div>
+  <div><dt><span class="pill">{{.T.l_priv}}</span></dt><dd>{{.T.l_priv_d}}</dd></div>
+</dl>
+{{end}}
+{{template "foot" .}}
+
+{{define "week"}}<div class="week" aria-hidden="true">{{range .}}<div class="col{{if .Today}} today{{end}}{{if .Rec}} rec{{end}}"><span class="v">{{.Value}}</span><span class="b h{{.H}}"></span></div>{{end}}</div>
+<div class="days">{{range .}}<span{{if .Today}} class="today"{{end}}>{{.Label}}</span>{{end}}</div>
+<table class="sr-only">{{range .}}<tr><th scope="row">{{.Label}}</th><td>{{.Value}}</td></tr>{{end}}</table>{{end}}
+
+{{define "row"}}<li><span>{{.Label}}{{if .Hint}}<br><span class="hint">{{.Hint}}</span>{{end}}</span><span class="v">{{.Value}}</span><svg class="track" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="bg" width="100" height="6" rx="3"/><rect class="fg" width="{{.Pct}}" height="6" rx="3"/></svg></li>{{end}}

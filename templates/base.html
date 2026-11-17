@@ -1,0 +1,34 @@
+{{define "head"}}<!doctype html>
+<html lang="{{.Lang}}" data-family="{{.Family}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{.T.title}}</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/assets/style.css?v={{.Version}}">
+<link rel="stylesheet" href="/assets/metricas.css?v={{.Version}}">
+<meta name="description" content="{{.T.lede}}">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><span class="bubble"></span>{{.T.title}}<span class="dom">.{{.Name}}</span></a>
+  <nav class="toplinks">
+    {{if .SiblingURL}}<a class="toggle" href="{{.SiblingURL}}">{{.T.sibling}}</a>{{end}}
+    <a class="toggle" href="/release-notes"{{if .Notes}} aria-current="page"{{end}}>{{.T.notes}}</a>
+    <span class="langsel"><a href="?lang=pt"{{if eq .Lang "pt"}} aria-current="true"{{end}}>PT</a>·<a href="?lang=en"{{if eq .Lang "en"}} aria-current="true"{{end}}>EN</a></span>
+  </nav>
+</header>
+<main>
+{{end}}
+{{define "foot"}}</main>
+<footer>
+  <a href="/release-notes">metricas {{.Version}}</a> ·
+  <a href="https://gitlab.gutocarvalho.net/open/bolha/metricas">{{.T.source}}</a> ·
+  {{if eq .Family "gcn"}}{{.T.part_of_gcn}} <a href="https://gutocarvalho.net">gutocarvalho.net</a>{{else}}{{.T.part_of}} <a href="https://bolha.io">bolha.io</a>{{end}}
+  {{if .SiblingURL}}<br><a href="{{.SiblingURL}}">{{.T.sibling_note}}</a>{{end}}
+</footer>
+</div>
+</body>
+</html>
+{{end}}

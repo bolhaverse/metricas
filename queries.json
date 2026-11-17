@@ -1,0 +1,24 @@
+{
+  "_comment": "One query per metric. Each runs as an instant query at the END of a 10-minute bucket and must return one number (wrap it in sum(...)). Loki queries look back [10m]; Prometheus counters use increase(...[10m]). Keys are fixed; override the whole file with METRICAS_QUERIES. These defaults are bolha.us's: nginx edge logs shipped to Loki by Grafana Alloy (labels job, kind, vhost; JSON lines with request_uri, http_user_agent, body_bytes_sent, cache_status), the Mastodon Prometheus exporter and the streaming server's own metrics. Other servers = inbox/well-known/nodeinfo paths, or a user agent that names its own site (+https://...) and is not a bot or crawler; bots count as site and apps.",
+
+  "bytes_media":   {"source": "loki", "query": "sum(sum_over_time({job=\"nginx\",kind=\"access\",vhost=\"cache-bolha-us\"} | json bytes=\"body_bytes_sent\" | unwrap bytes | __error__=\"\" [10m]))"},
+  "req_media":     {"source": "loki", "query": "sum(count_over_time({job=\"nginx\",kind=\"access\",vhost=\"cache-bolha-us\"} [10m]))"},
+  "media_hit":     {"source": "loki", "query": "sum(count_over_time({job=\"nginx\",kind=\"access\",vhost=\"cache-bolha-us\"} | json cs=\"cache_status\" | cs=\"HIT\" [10m]))"},
+
+  "bytes_web":    {"source": "loki", "query": "sum(sum_over_time({job=\"nginx\",kind=\"access\",vhost=\"bolha.us\"} | json uri=\"request_uri\", ua=\"http_user_agent\", bytes=\"body_bytes_sent\" | uri!~`/api/v1/streaming.*` | uri!~`/(inbox|users/[^/?]+/inbox|\\.well-known/.*|nodeinfo.*|actor)([?].*)?` | (ua!~`.*\\+https?://.*` or ua=~`(?i).*(bot|crawl|spider|slurp|archive).*`) | unwrap bytes | __error__=\"\" [10m]))"},
+  "req_web":      {"source": "loki", "query": "sum(count_over_time({job=\"nginx\",kind=\"access\",vhost=\"bolha.us\"} | json uri=\"request_uri\", ua=\"http_user_agent\" | uri!~`/api/v1/streaming.*` | uri!~`/(inbox|users/[^/?]+/inbox|\\.well-known/.*|nodeinfo.*|actor)([?].*)?` | (ua!~`.*\\+https?://.*` or ua=~`(?i).*(bot|crawl|spider|slurp|archive).*`) [10m]))"},
+
+  "bytes_fed":    {"source": "loki", "query": "sum(sum_over_time({job=\"nginx\",kind=\"access\",vhost=\"bolha.us\"} | json uri=\"request_uri\", ua=\"http_user_agent\", bytes=\"body_bytes_sent\" | uri!~`/api/v1/streaming.*` | uri=~`/(inbox|users/[^/?]+/inbox|\\.well-known/.*|nodeinfo.*|actor)([?].*)?` or (ua=~`.*\\+https?://.*` and ua!~`(?i).*(bot|crawl|spider|slurp|archive).*`) | unwrap bytes | __error__=\"\" [10m]))"},
+  "req_fed":      {"source": "loki", "query": "sum(count_over_time({job=\"nginx\",kind=\"access\",vhost=\"bolha.us\"} | json uri=\"request_uri\", ua=\"http_user_agent\" | uri!~`/api/v1/streaming.*` | uri=~`/(inbox|users/[^/?]+/inbox|\\.well-known/.*|nodeinfo.*|actor)([?].*)?` or (ua=~`.*\\+https?://.*` and ua!~`(?i).*(bot|crawl|spider|slurp|archive).*`) [10m]))"},
+
+  "req_stream":    {"source": "loki", "query": "sum(count_over_time({job=\"nginx\",kind=\"access\",vhost=\"bolha.us\"} | json uri=\"request_uri\" | uri=~`/api/v1/streaming.*` [10m]))"},
+
+  "jobs_total":    {"source": "prometheus", "query": "max(sidekiq_stats_processed{namespace=\"bolha-us\"}) - max(sidekiq_stats_processed{namespace=\"bolha-us\"} offset 10m)"},
+  "jobs_delivery": {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=\"ActivityPub::DeliveryWorker\"}[10m]))"},
+  "jobs_received": {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=\"ActivityPub::ProcessingWorker\"}[10m]))"},
+  "jobs_push":     {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=\"Web::PushNotificationWorker\"}[10m]))"},
+  "jobs_links":    {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=\"LinkCrawlWorker\"}[10m]))"},
+  "jobs_mail":     {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=~\"ActionMailer::MailDeliveryJob|.*Mailer.*\"}[10m]))"},
+
+  "live":          {"source": "prometheus", "query": "sum(connected_clients{namespace=\"bolha-us\"})"}
+}

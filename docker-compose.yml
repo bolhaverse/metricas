@@ -1,0 +1,16 @@
+# Example: metricas next to Prometheus and Loki you already run. The database stays on a named
+# volume (a local disk), see docs/decisions/0002-sqlite-on-local-disk.md.
+services:
+  metricas:
+    image: registry.gutocarvalho.net/images/metricas:0.1.0
+    env_file: .env
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - metricas-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+volumes:
+  metricas-data:
