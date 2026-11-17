@@ -16,16 +16,18 @@ import (
 // Only known route shapes reach the page; anything a visitor can make up is dropped.
 func TestRouteShape(t *testing.T) {
 	keep := map[string]string{
-		"/":                            "/",
-		"/inbox":                       "/inbox",
-		"/api/v1/statuses/:id/context": "/api/v1/statuses/:id/context",
-		"/api/v2/search?q=x":           "/api/v2/search",
-		"/ap/users/:user/statuses/:id": "/ap/users/:user/statuses/:id",
-		"/users/:user/":                "/users/:user",
-		"/@:user/:id":                  "/@:user/:id",
-		"/.well-known/webfinger":       "/.well-known/webfinger",
-		"/nodeinfo/:id.0":              "/nodeinfo/:id.0",
-		"/tags/:tag":                   "/tags/:tag",
+		"/":                             "/",
+		"/inbox":                        "/inbox",
+		"/api/v1/statuses/:id/context":  "/api/v1/statuses/:id/context",
+		"/api/v2/search?q=x":            "/api/v2/search",
+		"/ap/users/:user/statuses/:id":  "/ap/users/:user/statuses/:id",
+		"/users/:user/":                 "/users/:user",
+		"/@:user/:id":                   "/@:user/:id",
+		"/.well-known/webfinger":        "/.well-known/webfinger",
+		"/nodeinfo/:id.0":               "/nodeinfo/:id.0",
+		"/tags/:tag":                    "/tags/:tag",
+		"/api/v1/timelines/tag/anyword": "/api/v1/timelines/tag/:tag",
+		"/api/v1/tags/badword/follow":   "/api/v1/tags/:tag/follow",
 	}
 	for in, want := range keep {
 		if got, ok := routeShape(in); !ok || got != want {

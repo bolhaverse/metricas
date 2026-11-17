@@ -16,7 +16,7 @@ var routePatterns = []*regexp.Regexp{
 	regexp.MustCompile(`^/$`),
 	regexp.MustCompile(`^/inbox$`),
 	regexp.MustCompile(`^/actor$`),
-	regexp.MustCompile(`^/api/v[12](/([a-z_]{1,40}|:id))+$`),
+	regexp.MustCompile(`^/api/v[12](/([a-z_]{1,40}|:id|:tag))+$`),
 	regexp.MustCompile(`^(/ap)?/users/:user(/([a-z_]{1,40}|:id))*$`),
 	regexp.MustCompile(`^/@:user(/:id)?$`),
 	regexp.MustCompile(`^/tags/:tag$`),
@@ -25,6 +25,10 @@ var routePatterns = []*regexp.Regexp{
 	regexp.MustCompile(`^/oauth/(authorize|token|revoke)$`),
 	regexp.MustCompile(`^/(about|explore|privacy-policy|terms-of-service|auth/sign_in|auth/sign_up)$`),
 }
+
+// tagParam finds the API routes that take a hashtag name: any word answers 200 there, so the
+// name must become :tag before the shape is checked (or a flood of requests could put it on the page).
+var tagParam = regexp.MustCompile(`^(/api/v1/(timelines/tag|tags|featured_tags/suggestions/tag))/[^/]+`)
 
 const (
 	maxRouteLen = 80
@@ -42,6 +46,7 @@ func routeShape(p string) (string, bool) {
 	if len(p) > 1 {
 		p = strings.TrimRight(p, "/")
 	}
+	p = tagParam.ReplaceAllString(p, "$1/:tag")
 	if p == "" || len(p) > maxRouteLen {
 		return "", false
 	}
