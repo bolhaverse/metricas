@@ -30,6 +30,13 @@ CREATE TABLE IF NOT EXISTS collected (
 	at     INTEGER NOT NULL,
 	PRIMARY KEY (bucket, source)
 ) WITHOUT ROWID;
+-- the busiest route shapes per bucket (routes.go); kept for routeKeep only
+CREATE TABLE IF NOT EXISTS route_hit (
+	bucket INTEGER NOT NULL,
+	route  TEXT    NOT NULL,
+	hits   REAL    NOT NULL,
+	PRIMARY KEY (bucket, route)
+) WITHOUT ROWID;
 `
 
 func openStore(path string) (*store, error) {
@@ -204,4 +211,47 @@ func (s *store) maxBucketSum(metrics []string) (float64, time.Time, error) {
 		return 0, time.Time{}, err
 	}
 	return v, time.Unix(b, 0).UTC(), nil
+}
+
+// saveRoutes writes one bucket's ranking and the mark that it was read, together, and drops
+// rankings older than `before`.
+func (s *store) saveRoutes(bucket time.Time, hits map[string]float64, at, before time.Time) error {
+	tx, err := s.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback() //nolint:errcheck // no-op after Commit
+	b := bucket.Unix()
+	if _, err := tx.Exec(`DELETE FROM route_hit WHERE bucket = ? OR bucket < ?`, b, before.Unix()); err != nil {
+		return err
+	}
+	for r, n := range hits {
+		if _, err := tx.Exec(`INSERT INTO route_hit (bucket, route, hits) VALUES (?, ?, ?)`, b, r, n); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.Exec(`INSERT INTO collected (bucket, source, at) VALUES (?, ?, ?)
+		ON CONFLICT (bucket, source) DO UPDATE SET at = excluded.at`, b, routeSource, at.Unix()); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+// routeSums adds up the hits per route for buckets in [from, to).
+func (s *store) routeSums(from, to time.Time) (map[string]float64, error) {
+	rows, err := s.db.Query(`SELECT route, sum(hits) FROM route_hit WHERE bucket >= ? AND bucket < ? GROUP BY route`, from.Unix(), to.Unix())
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]float64{}
+	for rows.Next() {
+		var r string
+		var n float64
+		if err := rows.Scan(&r, &n); err != nil {
+			return nil, err
+		}
+		out[r] = n
+	}
+	return out, rows.Err()
 }

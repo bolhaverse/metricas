@@ -28,6 +28,11 @@ var metricKeys = []string{
 	"live",
 }
 
+// optionalKeys may be left out of a query file; the part of the page they feed is then hidden.
+// top_paths is not a number but a ranking (one series per route shape), collected on its own
+// so that a failure there never holds back the numbers above.
+var optionalKeys = map[string]bool{"top_paths": true}
+
 // gauges are read as they are at the end of the bucket; every other metric is a count for the
 // bucket, summed into days and weeks.
 var gauges = map[string]bool{"live": true}
@@ -60,7 +65,7 @@ func loadQueries(path string) (map[string]query, error) {
 		if strings.HasPrefix(k, "_") { // comments
 			continue
 		}
-		if !known[k] {
+		if !known[k] && !optionalKeys[k] {
 			return nil, fmt.Errorf("queries: unknown metric %q", k)
 		}
 		var q query
@@ -133,6 +138,76 @@ func (p *promAPI) instant(ctx context.Context, q string, t time.Time) (float64, 
 		return 0, fmt.Errorf("%s: HTTP %d: %.200q", p.path, res.StatusCode, body)
 	}
 	return parseVector(body)
+}
+
+// labeled runs an instant query whose answer is one series per value of `label` and returns
+// label value -> number (the top routes). The same limits as instant apply to every sample.
+func (p *promAPI) labeled(ctx context.Context, q, label string, t time.Time) (map[string]float64, error) {
+	v := url.Values{}
+	v.Set("query", q)
+	v.Set("time", strconv.FormatInt(t.Unix(), 10))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, p.base+p.path+"?"+v.Encode(), nil)
+	if err != nil {
+		return nil, err
+	}
+	res, err := p.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer res.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(res.Body, 1<<20))
+	if err != nil {
+		return nil, err
+	}
+	if res.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("%s: HTTP %d: %.200q", p.path, res.StatusCode, body)
+	}
+	return parseLabeled(body, label)
+}
+
+// maxSeries bounds how many series one labeled answer may bring: a topk(...) asks for far fewer.
+const maxSeries = 200
+
+func parseLabeled(body []byte, label string) (map[string]float64, error) {
+	var r struct {
+		Status string `json:"status"`
+		Error  string `json:"error"`
+		Data   struct {
+			ResultType string `json:"resultType"`
+			Result     []struct {
+				Metric map[string]string `json:"metric"`
+				Value  []json.RawMessage `json:"value"`
+			} `json:"result"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(body, &r); err != nil {
+		return nil, fmt.Errorf("bad answer: %v", err)
+	}
+	if r.Status != "success" {
+		return nil, fmt.Errorf("query failed: %.200q", r.Error)
+	}
+	if r.Data.ResultType != "vector" {
+		return nil, fmt.Errorf("want a vector, got %q", r.Data.ResultType)
+	}
+	if len(r.Data.Result) > maxSeries {
+		return nil, fmt.Errorf("too many series (%d)", len(r.Data.Result))
+	}
+	out := map[string]float64{}
+	for _, x := range r.Data.Result {
+		if len(x.Value) != 2 {
+			return nil, errors.New("bad sample")
+		}
+		var s string
+		if err := json.Unmarshal(x.Value[1], &s); err != nil {
+			return nil, fmt.Errorf("bad sample: %v", err)
+		}
+		f, err := strconv.ParseFloat(s, 64)
+		if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || f < 0 || f > maxValue {
+			return nil, fmt.Errorf("bad sample %q", s)
+		}
+		out[x.Metric[label]] += f
+	}
+	return out, nil
 }
 
 func parseVector(body []byte) (float64, error) {

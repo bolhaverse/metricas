@@ -20,6 +20,7 @@ type server struct {
 	tmpl  *template.Template
 	texts map[string]map[string]string // translations with {name} and {sibling} filled in
 	view  atomic.Pointer[view]         // the numbers, rebuilt after each collection round
+	space *spaceReader                 // space used, from numeros (nil when not configured)
 	now   func() time.Time
 }
 
@@ -152,7 +153,7 @@ func (s *server) newPage(w http.ResponseWriter, r *http.Request) page {
 
 func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	p := s.newPage(w, r)
-	p.M = buildPage(s.view.Load(), p.Lang, s.cfg.loc, s.now())
+	p.M = buildPage(s.view.Load(), s.space.items(), p.Lang, s.cfg.loc, s.now())
 	s.render(w, http.StatusOK, "index.html", p)
 }
 

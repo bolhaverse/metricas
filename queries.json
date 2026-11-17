@@ -20,5 +20,7 @@
   "jobs_links":    {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=\"LinkCrawlWorker\"}[10m]))"},
   "jobs_mail":     {"source": "prometheus", "query": "clamp_min((sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",queue=\"mailers\"}[10m])) or vector(0)) - (sum(increase(sidekiq_failed_jobs_total{namespace=\"bolha-us\",queue=\"mailers\"}[10m])) or vector(0)), 0)"},
 
+  "top_paths":     {"source": "loki", "query": "topk(40, sum by (p) (count_over_time({job=\"nginx\",kind=\"access\",vhost=\"bolha.us\"} | json uri=\"request_uri\", st=\"status\" | st=~`[23]..` | label_format p0=`{{ regexReplaceAll \"[?#].*\" .uri \"\" }}` | label_format p1=`{{ regexReplaceAll \"/[0-9]+\" .p0 \"/:id\" }}` | label_format p2=`{{ regexReplaceAll \"/@[^/]+\" .p1 \"/@:user\" }}` | label_format p3=`{{ regexReplaceAll \"/users/[^/]+\" .p2 \"/users/:user\" }}` | label_format p=`{{ regexReplaceAll \"/tags/[^/]+\" .p3 \"/tags/:tag\" }}` [10m])))"},
+
   "live":          {"source": "prometheus", "query": "sum(connected_clients{namespace=\"bolha-us\"})"}
 }

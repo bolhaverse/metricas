@@ -66,3 +66,14 @@ footer br+a{color:var(--text-faint)}
   .week,.days{gap:4px}
   .week .v{font-size:.58rem}
 }
+
+/* busiest addresses: a numbered list of route shapes in mono */
+.routes ol.bars{counter-reset:r}
+.routes ol.bars li{counter-increment:r}
+.routes ol.bars li>span:first-child{font-family:var(--mono);font-size:.82rem;overflow-wrap:anywhere}
+.routes ol.bars li>span:first-child::before{content:counter(r) ". ";color:var(--text-faint)}
+/* space used: label left, size right */
+.space .kv{list-style:none;margin:0;padding:4px 18px}
+.space .kv li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--border)}
+.space .kv li:first-child{border-top:0}
+.space .kv .v{font-family:var(--mono);color:var(--accent-strong);white-space:nowrap}

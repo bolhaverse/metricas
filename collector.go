@@ -22,6 +22,7 @@ type collector struct {
 	st       *store
 	queries  map[string]query
 	sources  map[string]querier // "loki", "prometheus"
+	routes   routeRanker        // the busiest routes (Loki); nil when top_paths is not configured
 	maxGap   time.Duration
 	backfill time.Duration // how far back to start on an empty store
 	now      func() time.Time
@@ -52,6 +53,9 @@ func (c *collector) round(ctx context.Context) bool {
 		srcs = append(srcs, s)
 	}
 	sort.Strings(srcs)
+	if c.routes != nil {
+		srcs = append(srcs, routeSource) // last: the numbers of a bucket come first
+	}
 	stored := false
 	failed := map[string]bool{} // a source that failed once is left for the next round
 	for b := oldest; !b.After(latest); b = b.Add(bucketSize) {
@@ -70,7 +74,11 @@ func (c *collector) round(ctx context.Context) bool {
 			if done {
 				continue
 			}
-			if err := c.collect(ctx, b, src); err != nil {
+			collect := c.collect
+			if src == routeSource {
+				collect = func(ctx context.Context, b time.Time, _ string) error { return c.collectRoutes(ctx, b) }
+			}
+			if err := collect(ctx, b, src); err != nil {
 				log.Printf("collector: %s %s: %v", src, b.Format(time.RFC3339), err)
 				failed[src] = true // retried next round; a down source costs one timeout per round
 				continue

@@ -28,6 +28,10 @@ a person.
 - **Behind the scenes**: background jobs done by Sidekiq, and five of them in plain words (deliveries
   to the fediverse, posts received, push notifications, link previews, e-mails).
 - **Connected now**: clients with the live timeline open.
+- **Busiest addresses**: the ten route shapes with the most requests, today and in the last 7 days
+  (`/api/v1/statuses/:id`, never a real address: see
+  [decision 0003](docs/decisions/0003-top-routes.md)).
+- **Space used** (database, Redis, media, search), read from numeros when `METRICAS_NUMEROS_URL` is set.
 - **Records** since the count began, and a "how we count" legend.
 
 Pages are in Portuguese and English. Release notes are at `/release-notes` (and
@@ -68,6 +72,7 @@ to the two query APIs.
 | `METRICAS_DB` | `/data/metricas.db` | the SQLite file, on a local disk |
 | `METRICAS_QUERIES` | built-in | JSON file replacing the queries |
 | `METRICAS_SIBLING_URL`, `METRICAS_SIBLING_NAME` | none | a sister page linked in the header and footer |
+| `METRICAS_NUMEROS_URL` | none | numeros' `numeros.json`, for the space-used card (hidden without it) |
 | `METRICAS_MAX_GAP` | `48h` | how far back a missing bucket is still collected |
 | `METRICAS_BACKFILL` | `0s` | on an empty database, start this far back |
 | `METRICAS_LISTEN` | `:8080` | address to listen on; the healthcheck follows it |
@@ -88,8 +93,11 @@ return one number. The built-in ones are bolha.us's:
   a bot or crawler; bots count as site and apps.
 - **The Mastodon Prometheus exporter** (`MASTODON_PROMETHEUS_EXPORTER_*`, Mastodon 4.4+, with
   detailed Sidekiq metrics): `sidekiq_stats_processed` for the total and `sidekiq_jobs_total` by
-  `job_name` for the five named kinds.
+  `job_name` for the five named kinds (e-mails: the `mailers` queue minus failed attempts).
 - **The streaming server's own metrics** (`/metrics` on its port): `connected_clients`.
+- **`top_paths`** (optional) is a ranking, not a number: one series per route shape, label `p`. It
+  is collected on its own, and only shapes matching the known Mastodon routes in `routes.go` are
+  kept. Leave it out to hide the ranking.
 
 ## Testing and security
 

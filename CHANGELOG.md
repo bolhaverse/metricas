@@ -3,6 +3,15 @@
 All notable changes to metricas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/metricas:<version>-<build>`.
 
+## 0.2.0 — 2026-11-17
+
+- Novo: os endereços mais acessados, hoje e nos últimos 7 dias, como `/api/v1/statuses/:id` (nomes de
+  conta e números trocados, só endereços conhecidos do Mastodon). Novo: o espaço usado pelo banco,
+  Redis, fotos e vídeos e busca, o mesmo que o numeros mostra. / New: the busiest addresses, today and
+  in the last 7 days, as `/api/v1/statuses/:id` (account names and numbers replaced, known Mastodon
+  addresses only). New: the space used by the database, Redis, photos and videos and search, the same
+  numeros shows.
+
 ## 0.1.3 — 2026-11-17
 
 - "E-mails enviados" passa a contar de verdade: o Mastodon manda e-mail por uma tarefa genérica, e a

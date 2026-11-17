@@ -42,12 +42,22 @@
   </div>
 </div>
 
+{{if or .M.RoutesToday .M.RoutesWeek}}<div class="cat"><h2>{{.T.s_routes}}</h2><span class="rule"></span><span class="note">{{.T.s_routes_note}}</span></div>
+<div class="card routes"><h3>{{.T.s_routes}} <small class="p-h">{{.T.today}}</small><small class="p-w">{{.T.days7}}</small></h3>
+  <ol class="bars p-h">{{range .M.RoutesToday}}{{template "row" .}}{{end}}</ol>
+  <ol class="bars p-w">{{range .M.RoutesWeek}}{{template "row" .}}{{end}}</ol>
+  <p class="emptyrow">{{.T.routes_d}}</p>
+</div>{{end}}
+
 <div class="cat"><h2>{{.T.s_jobs}}</h2><span class="rule"></span><span class="note">{{.T.s_jobs_note}}</span></div>
 <div class="what">
   {{range .M.Cards}}<div class="tile"><div class="lab">{{.Label}}</div><div class="val p-h">{{.Today}}</div><div class="val p-w">{{.Week}}</div><p>{{.Desc}}</p></div>
   {{end}}
 </div>
 <div class="card chartcard gapcard"><h3>{{.T.ch_jobs}} <small>{{.T.days7}}</small></h3>{{template "week" .M.Jobs}}</div>
+
+{{if .M.Space}}<div class="cat"><h2>{{.T.s_space}}</h2><span class="rule"></span><span class="note">{{.T.s_space_note}}</span></div>
+<div class="card space"><ul class="kv">{{range .M.Space}}<li><span>{{.Label}}</span><span class="v">{{.Value}}</span></li>{{end}}</ul></div>{{end}}
 
 {{if .M.Records}}<div class="cat"><h2>{{.T.s_rec}}</h2><span class="rule"></span><span class="note">{{.M.Since}}</span></div>
 <div class="tiles rec">

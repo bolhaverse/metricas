@@ -146,6 +146,8 @@ type metricsPage struct {
 	Cards                      []card
 	Records                    []tile
 	Since                      string
+	RoutesToday, RoutesWeek    []row // the busiest route shapes; Label is the shape
+	Space                      []row // space used, from numeros; empty hides the card
 }
 
 func bars(days []day, val func(totals) float64, f func(float64) string, lang, todayWord string) []bar {
@@ -188,7 +190,7 @@ func share(part, whole float64) int {
 }
 
 // buildPage turns the numbers into the page's text, in one language.
-func buildPage(v *view, lang string, loc *time.Location, now time.Time) metricsPage {
+func buildPage(v *view, space []spaceItem, lang string, loc *time.Location, now time.Time) metricsPage {
 	T := translations[lang]
 	p := metricsPage{Ready: v != nil && v.Ready}
 	if !p.Ready {
@@ -274,5 +276,17 @@ func buildPage(v *view, lang string, loc *time.Location, now time.Time) metricsP
 		p.Records = append(p.Records, tile{Label: T["r_live"], Today: num{decimal(v.RecLive.Value, 0, lang), ""}, Sub: dateLabel(at, lang) + " · " + at.Format("15:04")})
 	}
 	p.Since = strings.ReplaceAll(T["since"], "{d}", dateLabel(v.Since.In(loc), lang))
+
+	routes := func(rs []rankedRoute) []row {
+		var out []row
+		for _, r := range rs {
+			out = append(out, row{Label: r.Path, Value: strings.ReplaceAll(T["route_hits"], "{n}", cnt(r.Hits).String()), Pct: share(r.Hits, rs[0].Hits)})
+		}
+		return out
+	}
+	p.RoutesToday, p.RoutesWeek = routes(v.RoutesToday), routes(v.RoutesWeek)
+	for _, it := range space {
+		p.Space = append(p.Space, row{Label: T["sp_"+it.Key], Value: fmtBinary(it.Bytes, lang).String()})
+	}
 	return p
 }

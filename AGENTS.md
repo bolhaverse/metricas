@@ -23,6 +23,8 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are METRICAS_* varia
 | `queries.json` | the built-in query per metric (bolha.us's); `METRICAS_QUERIES` replaces it |
 | `sources.go` | metric keys, query file loading and validation, the Prometheus/Loki instant-query client |
 | `collector.go` | 10-minute buckets: which are due, collecting one source per bucket, retries and holes |
+| `routes.go` | the busiest route shapes: allowed patterns, collected on its own step (decision 0003) |
+| `space.go` | space used, read from numeros' `numeros.json` (METRICAS_NUMEROS_URL), kept in memory |
 | `store.go` | SQLite (WAL, local disk only): samples per bucket and metric, which source answered |
 | `view.go` | the sums: today, last 7 days, per day, peak, records, in METRICAS_TIMEZONE |
 | `page.go` | numbers and dates in pt/en, the page's data (tiles, bars, rows, cards) |
@@ -41,7 +43,8 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are METRICAS_* varia
 
 ## Rules a change must keep
 
-0. **Numbers, not people.** Store and show sums only: never an IP, account, URL or user agent. A bucket's
+0. **Numbers, not people.** Store and show sums only: never an IP, account, URL or user agent (the
+   one exception, route *shapes* such as `/api/v1/statuses/:id`, is decision 0003). A bucket's
    values from one source are stored together or not at all. The SQLite file stays on a local disk
    (docs/decisions/0002). A visit never queries Prometheus or Loki.
 

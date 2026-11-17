@@ -70,6 +70,8 @@ type view struct {
 	RecSpeed record // busiest bucket, Mbit/s (At = bucket start)
 	RecDeliv record // busiest day by deliveries
 	RecLive  record // most connections at a bucket end
+	// the busiest route shapes today and in the last 7 days (empty when not collected)
+	RoutesToday, RoutesWeek []rankedRoute
 }
 
 // buildView reads the store and adds the numbers up in the zone the page speaks in.
@@ -137,6 +139,18 @@ func buildView(st *store, loc *time.Location) (*view, error) {
 		if x, ok := m["live"]; ok && got[b]["prometheus"] && b > latestLive {
 			latestLive, v.Live, v.HasLive = b, x, true
 		}
+	}
+
+	far := today.AddDate(0, 0, 2) // past the newest bucket
+	for _, r := range []struct {
+		from time.Time
+		dst  *[]rankedRoute
+	}{{today, &v.RoutesToday}, {weekStart, &v.RoutesWeek}} {
+		sums, err := st.routeSums(r.from, far)
+		if err != nil {
+			return v, err
+		}
+		*r.dst = rank(sums, topRoutes)
 	}
 
 	// Records, over all history.

@@ -42,6 +42,7 @@ type config struct {
 	loc         *time.Location
 	siblingURL  string        // optional link to a sister page (numeros), shown in the header and footer
 	siblingName string        // its name in the footer ("numeros.bolha.us")
+	numerosURL  string        // optional numeros.json to read the space used from
 	maxGap      time.Duration // how far back a missing bucket is still collected
 	backfill    time.Duration // how far back to start on an empty database
 }
@@ -65,6 +66,7 @@ func loadConfig() (config, error) {
 		queries:     os.Getenv("METRICAS_QUERIES"),
 		siblingURL:  os.Getenv("METRICAS_SIBLING_URL"),
 		siblingName: os.Getenv("METRICAS_SIBLING_NAME"),
+		numerosURL:  os.Getenv("METRICAS_NUMEROS_URL"),
 	}
 	tz, err := time.LoadLocation(env("METRICAS_TIMEZONE", "UTC"))
 	if err != nil {
@@ -86,6 +88,9 @@ func loadConfig() (config, error) {
 		if !strings.HasPrefix(u.val, "http://") && !strings.HasPrefix(u.val, "https://") {
 			return c, fmt.Errorf("%s must be an http(s) URL, got %q", u.key, u.val)
 		}
+	}
+	if c.numerosURL != "" && !strings.HasPrefix(c.numerosURL, "http://") && !strings.HasPrefix(c.numerosURL, "https://") {
+		return c, fmt.Errorf("METRICAS_NUMEROS_URL must be an http(s) URL to numeros.json, got %q", c.numerosURL)
 	}
 	if c.siblingURL != "" && !strings.HasPrefix(c.siblingURL, "https://") {
 		return c, fmt.Errorf("METRICAS_SIBLING_URL must be an https URL, got %q", c.siblingURL)
@@ -162,6 +167,9 @@ func main() {
 	}
 	defer st.Close()
 	app := newServer(cfg, tmpl)
+	if cfg.numerosURL != "" {
+		app.space = newSpaceReader(cfg.numerosURL)
+	}
 	app.refresh(st)
 	srv := &http.Server{
 		Addr:              cfg.listen,
@@ -174,19 +182,26 @@ func main() {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	loki := newPromAPI(cfg.loki, "/loki/api/v1/query")
 	col := &collector{
 		st:      st,
 		queries: queries,
 		sources: map[string]querier{
 			"prometheus": newPromAPI(cfg.prometheus, "/api/v1/query"),
-			"loki":       newPromAPI(cfg.loki, "/loki/api/v1/query"),
+			"loki":       loki,
 		},
 		maxGap:   cfg.maxGap,
 		backfill: cfg.backfill,
 		now:      time.Now,
 		updated:  func() { app.refresh(st) },
 	}
+	if _, ok := queries["top_paths"]; ok {
+		col.routes = loki
+	}
 	go col.run(ctx)
+	if app.space != nil {
+		go app.space.run(ctx, nil) // read on every visit from memory; nothing to rebuild
+	}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
