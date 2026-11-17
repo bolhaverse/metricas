@@ -69,7 +69,6 @@ func TestParseVector(t *testing.T) {
 	for body, want := range map[string]float64{
 		`{"status":"success","data":{"resultType":"vector","result":[]}}`:                              0,
 		`{"status":"success","data":{"resultType":"vector","result":[{"value":[1700000000,"42.5"]}]}}`: 42.5,
-		`{"status":"success","data":{"resultType":"scalar","result":[{"value":[1700000000,"7"]}]}}`:    7,
 	} {
 		if got, err := parseVector([]byte(body)); err != nil || got != want {
 			t.Errorf("%s = %v, %v; want %v", body, got, err, want)
@@ -80,6 +79,8 @@ func TestParseVector(t *testing.T) {
 		`{"status":"success","data":{"resultType":"vector","result":[{"value":[1,"1"]},{"value":[1,"2"]}]}}`,
 		`{"status":"success","data":{"resultType":"vector","result":[{"value":[1,"NaN"]}]}}`,
 		`{"status":"success","data":{"resultType":"matrix","result":[]}}`,
+		`{"status":"success","data":{"resultType":"scalar","result":[1700000000,"7"]}}`,
+		`{"status":"success","data":{"resultType":"vector","result":[{"value":[1,"1e308"]}]}}`, // would push the sums to +Inf
 		`not json`,
 	} {
 		if _, err := parseVector([]byte(body)); err == nil {
@@ -379,5 +380,60 @@ func TestStoreReplaces(t *testing.T) {
 	}
 	if first, _ := st.first(); !first.Equal(b) {
 		t.Fatal(first)
+	}
+}
+
+// A redirect from an upstream is an error, never followed.
+func TestPromAPINoRedirect(t *testing.T) {
+	followed := false
+	target := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { followed = true }))
+	defer target.Close()
+	ts := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, target.URL+"/internal", http.StatusFound)
+	}))
+	defer ts.Close()
+	if _, err := newPromAPI(ts.URL, "/api/v1/query").instant(context.Background(), "x", time.Now()); err == nil || followed {
+		t.Fatalf("err=%v followed=%v", err, followed)
+	}
+}
+
+func TestShareBounded(t *testing.T) {
+	inf := math.Inf(1)
+	for _, c := range []struct {
+		part, whole float64
+		want        int
+	}{{5, 10, 50}, {20, 10, 100}, {-1, 10, 0}, {inf, inf, 0}, {1, 0, 0}} {
+		if got := share(c.part, c.whole); got != c.want {
+			t.Errorf("share(%v,%v)=%d want %d", c.part, c.whole, got, c.want)
+		}
+	}
+}
+
+func TestHeadersAndStatus(t *testing.T) {
+	loc := sp(t)
+	st := testStore(t)
+	b := time.Date(2026, 11, 16, 13, 0, 0, 0, loc)
+	add(t, st, b, map[string]float64{"bytes_media": 1})
+	fresh := pageServer(t, st, b.Add(15*time.Minute))
+	res, _ := get(t, fresh.URL+"/")
+	if v := res.Header.Get("Vary"); !strings.Contains(v, "Accept-Language") || !strings.Contains(v, "Cookie") {
+		t.Errorf("Vary = %q", v)
+	}
+	if cc := res.Header.Get("Cache-Control"); !strings.Contains(cc, "private") {
+		t.Errorf("Cache-Control = %q", cc)
+	}
+	if res, _ := get(t, fresh.URL+"/assets/"); res.StatusCode != http.StatusNotFound {
+		t.Errorf("/assets/ listing: %d", res.StatusCode)
+	}
+	if res, body := get(t, fresh.URL+"/status"); res.StatusCode != 200 || strings.TrimSpace(body) != "ok" {
+		t.Errorf("fresh status: %d %q", res.StatusCode, body)
+	}
+	stale := pageServer(t, st, b.Add(2*time.Hour))
+	if res, body := get(t, stale.URL+"/status"); res.StatusCode != http.StatusServiceUnavailable || strings.TrimSpace(body) != "stale" {
+		t.Errorf("stale status: %d %q", res.StatusCode, body)
+	}
+	empty := pageServer(t, testStore(t), b)
+	if res, _ := get(t, empty.URL+"/status"); res.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("empty status: %d", res.StatusCode)
 	}
 }

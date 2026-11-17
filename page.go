@@ -164,8 +164,8 @@ func bars(days []day, val func(totals) float64, f func(float64) string, lang, to
 		}
 		x := val(d.totals)
 		h := 0
-		if max > 0 {
-			h = int(math.Round(x/max*20)) * 5
+		if max > 0 && x > 0 {
+			h = int(math.Min(math.Round(x/max*20), 20)) * 5
 		}
 		label := dayLabel(d.Date, lang)
 		if i == len(days)-1 {
@@ -180,7 +180,11 @@ func share(part, whole float64) int {
 	if whole <= 0 {
 		return 0
 	}
-	return int(math.Round(100 * part / whole))
+	p := math.Round(100 * part / whole)
+	if math.IsNaN(p) || p < 0 {
+		return 0
+	}
+	return int(math.Min(p, 100))
 }
 
 // buildPage turns the numbers into the page's text, in one language.

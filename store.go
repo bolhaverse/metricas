@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS sample (
 	PRIMARY KEY (bucket, metric)
 ) WITHOUT ROWID;
 -- one row per bucket and source that answered; a source missing here = no data for that bucket
+CREATE INDEX IF NOT EXISTS sample_metric ON sample (metric, bucket);
 CREATE TABLE IF NOT EXISTS collected (
 	bucket INTEGER NOT NULL,
 	source TEXT    NOT NULL,
@@ -36,6 +37,7 @@ func openStore(path string) (*store, error) {
 	q.Add("_pragma", "busy_timeout(10000)")
 	q.Add("_pragma", "journal_mode(WAL)")
 	q.Add("_pragma", "synchronous(NORMAL)")
+	q.Add("_pragma", "temp_store(MEMORY)") // the root filesystem is read-only: no temp files
 	db, err := sql.Open("sqlite", "file:"+path+"?"+q.Encode())
 	if err != nil {
 		return nil, err
@@ -147,10 +149,14 @@ func (s *store) last() (time.Time, error) {
 // one row per metric per 10 minutes that is ~1M rows a year, fine for a 10-minute job.
 func (s *store) dailyTotals(loc *time.Location, metrics []string) (map[string]map[string]float64, error) {
 	want := map[string]bool{}
-	for _, m := range metrics {
+	args := make([]any, len(metrics))
+	marks := make([]string, len(metrics))
+	for i, m := range metrics {
 		want[m] = true
+		args[i], marks[i] = m, "?"
 	}
-	rows, err := s.db.Query(`SELECT bucket, metric, value FROM sample`)
+	// #nosec G202 -- only "?" placeholders are joined; the values go as arguments
+	rows, err := s.db.Query(`SELECT bucket, metric, value FROM sample WHERE metric IN (`+strings.Join(marks, ",")+`)`, args...)
 	if err != nil {
 		return nil, err
 	}

@@ -3,6 +3,12 @@
 All notable changes to metricas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/metricas:<version>-<build>`.
 
+## 0.1.2 — 2026-11-16
+
+- Endereço `/status` para o monitoramento: responde "stale" quando a contagem parou. Ajustes de
+  segurança vindos de uma revisão do código. / A `/status` endpoint for monitoring: it answers "stale"
+  when the count has stopped. Security hardening from a code review.
+
 ## 0.1.1 — 2026-11-16
 
 - O menu da bolha (botão "● bolha" no canto da página) passa a funcionar aqui. / The bolha menu (the

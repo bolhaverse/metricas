@@ -64,7 +64,27 @@ func (s *server) routes() http.Handler {
 	if err != nil {
 		panic(err)
 	}
-	mux.Handle("GET /assets/", http.StripPrefix("/assets/", http.FileServerFS(assets)))
+	files := http.StripPrefix("/assets/", http.FileServerFS(assets))
+	mux.HandleFunc("GET /assets/", func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasSuffix(r.URL.Path, "/") { // no directory listings
+			s.renderError(w, r, http.StatusNotFound)
+			return
+		}
+		files.ServeHTTP(w, r)
+	})
+	// /status is for monitoring: "ok" while the numbers are fresh, 503 "stale" when the collector
+	// has not stored a bucket for 45 minutes. /healthz stays "ok" while the server runs (liveness).
+	mux.HandleFunc("GET /status", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		v := s.view.Load()
+		if v == nil || !v.Ready || s.now().Sub(v.Through) > 45*time.Minute {
+			w.WriteHeader(http.StatusServiceUnavailable)
+			fmt.Fprintln(w, "stale")
+			return
+		}
+		fmt.Fprintln(w, "ok")
+	})
 	mux.HandleFunc("GET /{$}", s.handleIndex)
 	mux.HandleFunc("GET /release-notes", s.handleNotes)
 	mux.Handle("GET /release-notes.json", relnotes.JSONHandler("metricas", version, releases))
@@ -160,7 +180,10 @@ func (s *server) render(w http.ResponseWriter, status int, name string, data pag
 		return
 	}
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("Cache-Control", "no-cache") // the numbers change every 10 minutes
+	// the numbers change every 10 minutes, and the page depends on the language (cookie, header):
+	// no shared cache may keep it
+	w.Header().Set("Cache-Control", "private, no-cache")
+	w.Header().Set("Vary", "Accept-Language, Cookie")
 	w.WriteHeader(status)
 	w.Write(buf.Bytes()) // #nosec G104 -- the client went away; nothing to do
 }

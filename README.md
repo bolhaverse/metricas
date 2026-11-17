@@ -31,7 +31,8 @@ a person.
 - **Records** since the count began, and a "how we count" legend.
 
 Pages are in Portuguese and English. Release notes are at `/release-notes` (and
-`/release-notes.json`).
+`/release-notes.json`). `/status` answers `ok` while the numbers are fresh and 503 `stale` when no
+bucket was stored for 45 minutes (for monitoring); `/healthz` only says the server is up.
 
 ## How it works
 
@@ -116,7 +117,10 @@ merge requests. The image is built and published only from `main`.
 - numbers and dates in both languages, the page with data in pt and en, the empty and the late page;
 - language choice, every text in both languages, panics contained, healthcheck and settings.
 
-**Reviews.** None yet beyond the automated checks above.
+**Reviews.** 2026-11-16: a guided code review (OWASP Top 10 / ASVS) before launch. It found nothing a
+visitor can exploit; the hardening it suggested is in 0.1.2 (no redirects followed from the query APIs,
+bounded values and percentages, escaped upstream errors in the log, no directory listing, `Vary` and
+private caching). No penetration test yet.
 
 **Reporting a vulnerability.** Write to contato@gutocarvalho.net. Please don't open a public
 issue for it.

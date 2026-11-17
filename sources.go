@@ -88,6 +88,8 @@ func loadQueries(path string) (map[string]query, error) {
 	return out, nil
 }
 
+const maxValue = 1e15
+
 // querier runs one instant query at time t and returns its single number. An empty result is
 // 0 (nothing happened in the bucket); a failure is an error and the bucket is retried later.
 type querier interface {
@@ -103,7 +105,11 @@ type promAPI struct {
 }
 
 func newPromAPI(base, path string) *promAPI {
-	return &promAPI{base: strings.TrimRight(base, "/"), path: path, client: &http.Client{Timeout: 30 * time.Second}}
+	return &promAPI{base: strings.TrimRight(base, "/"), path: path, client: &http.Client{
+		Timeout: 30 * time.Second,
+		// never follow a redirect: an upstream that answers with one is broken or hostile
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}}
 }
 
 func (p *promAPI) instant(ctx context.Context, q string, t time.Time) (float64, error) {
@@ -124,7 +130,7 @@ func (p *promAPI) instant(ctx context.Context, q string, t time.Time) (float64, 
 		return 0, err
 	}
 	if res.StatusCode != http.StatusOK {
-		return 0, fmt.Errorf("%s: HTTP %d: %.200s", p.path, res.StatusCode, body)
+		return 0, fmt.Errorf("%s: HTTP %d: %.200q", p.path, res.StatusCode, body)
 	}
 	return parseVector(body)
 }
@@ -144,9 +150,9 @@ func parseVector(body []byte) (float64, error) {
 		return 0, fmt.Errorf("bad answer: %v", err)
 	}
 	if r.Status != "success" {
-		return 0, fmt.Errorf("query failed: %s", r.Error)
+		return 0, fmt.Errorf("query failed: %.200q", r.Error)
 	}
-	if r.Data.ResultType != "vector" && r.Data.ResultType != "scalar" {
+	if r.Data.ResultType != "vector" {
 		return 0, fmt.Errorf("want a vector, got %q", r.Data.ResultType)
 	}
 	if len(r.Data.Result) == 0 {
@@ -164,7 +170,9 @@ func parseVector(body []byte) (float64, error) {
 		return 0, fmt.Errorf("bad sample: %v", err)
 	}
 	f, err := strconv.ParseFloat(s, 64)
-	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) {
+	// maxValue bounds what one bucket can add: far above any real count or byte total, so a
+	// hostile or broken upstream cannot push the sums (and the records, kept forever) to +Inf.
+	if err != nil || math.IsNaN(f) || math.IsInf(f, 0) || math.Abs(f) > maxValue {
 		return 0, fmt.Errorf("bad sample %q", s)
 	}
 	return f, nil
