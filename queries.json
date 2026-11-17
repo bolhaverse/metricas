@@ -18,7 +18,7 @@
   "jobs_received": {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=\"ActivityPub::ProcessingWorker\"}[10m]))"},
   "jobs_push":     {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=\"Web::PushNotificationWorker\"}[10m]))"},
   "jobs_links":    {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=\"LinkCrawlWorker\"}[10m]))"},
-  "jobs_mail":     {"source": "prometheus", "query": "sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",job_name=~\"ActionMailer::MailDeliveryJob|.*Mailer.*\"}[10m]))"},
+  "jobs_mail":     {"source": "prometheus", "query": "clamp_min((sum(increase(sidekiq_jobs_total{namespace=\"bolha-us\",queue=\"mailers\"}[10m])) or vector(0)) - (sum(increase(sidekiq_failed_jobs_total{namespace=\"bolha-us\",queue=\"mailers\"}[10m])) or vector(0)), 0)"},
 
   "live":          {"source": "prometheus", "query": "sum(connected_clients{namespace=\"bolha-us\"})"}
 }

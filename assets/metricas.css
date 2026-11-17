@@ -15,6 +15,10 @@
 body:has(#p-h:checked) .p-w, body:has(#p-w:checked) .p-h{display:none}
 
 .tiles{margin:22px 0 10px}
+/* every tile shares the grid rows (label / value / note), so the numbers line
+   up across a row even when one label or note wraps to more lines */
+.tiles .tile{display:grid;grid-row:span 3;grid-template-rows:subgrid;row-gap:0}
+.tiles .tile .val{margin-top:0;align-self:end}
 .tile .val small{font-size:1rem;font-weight:700;color:var(--text-dim);margin-left:3px;letter-spacing:0}
 .tile .sub{font-size:.82rem;color:var(--text-faint);margin-top:2px}
 .tile.live .lab::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:7px;vertical-align:1px}

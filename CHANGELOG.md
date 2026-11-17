@@ -3,6 +3,15 @@
 All notable changes to metricas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/metricas:<version>-<build>`.
 
+## 0.1.3 — 2026-11-17
+
+- "E-mails enviados" passa a contar de verdade: o Mastodon manda e-mail por uma tarefa genérica, e a
+  contagem agora olha a fila de e-mails, sem as tentativas que falharam. Os números dos quadros ficam
+  na mesma linha mesmo quando um título quebra em duas, e o gráfico de tarefas diz que é o sidekiq. /
+  "E-mails sent" now really counts: Mastodon sends e-mail through a generic job, so the count now reads
+  the mailers queue, minus failed attempts. Tile numbers line up even when a title wraps, and the tasks
+  chart says it is sidekiq.
+
 ## 0.1.2 — 2026-11-16
 
 - Endereço `/status` para o monitoramento: responde "stale" quando a contagem parou. Ajustes de
