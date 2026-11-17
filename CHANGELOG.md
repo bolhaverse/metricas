@@ -3,6 +3,11 @@
 All notable changes to metricas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/metricas:<version>-<build>`.
 
+## 0.1.1 — 2026-11-16
+
+- O menu da bolha (botão "● bolha" no canto da página) passa a funcionar aqui. / The bolha menu (the
+  "● bolha" button in the corner) now works here.
+
 ## 0.1.0 — 2026-11-16
 
 - Primeira versão / first version. Uma página pública com o tamanho do bolha.us: dados enviados,
