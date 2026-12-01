@@ -43,6 +43,11 @@ func newServer(cfg config, tmpl *template.Template) *server {
 
 // refresh rebuilds the numbers from the store. On error the page keeps the previous numbers.
 func (s *server) refresh(st *store) {
+	if items := s.space.fresh(s.now()); len(items) > 0 {
+		if err := st.saveSpace(s.now().In(s.cfg.loc), items); err != nil {
+			log.Printf("space: %v", err)
+		}
+	}
 	v, err := buildView(st, s.cfg.loc)
 	if err != nil {
 		log.Printf("view: %v", err)

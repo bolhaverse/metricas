@@ -16,6 +16,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"strings"
 	"syscall"
 	"time"
@@ -45,6 +46,7 @@ type config struct {
 	numerosURL  string        // optional numeros.json to read the space used from
 	maxGap      time.Duration // how far back a missing bucket is still collected
 	backfill    time.Duration // how far back to start on an empty database
+	exportDir   string        // optional directory for a daily copy of the summary (another machine's disk)
 }
 
 func env(key, fallback string) string {
@@ -67,6 +69,7 @@ func loadConfig() (config, error) {
 		siblingURL:  os.Getenv("METRICAS_SIBLING_URL"),
 		siblingName: os.Getenv("METRICAS_SIBLING_NAME"),
 		numerosURL:  os.Getenv("METRICAS_NUMEROS_URL"),
+		exportDir:   os.Getenv("METRICAS_EXPORT_DIR"),
 	}
 	tz, err := time.LoadLocation(env("METRICAS_TIMEZONE", "UTC"))
 	if err != nil {
@@ -97,6 +100,9 @@ func loadConfig() (config, error) {
 	}
 	if c.siblingName == "" {
 		c.siblingName = strings.TrimPrefix(c.siblingURL, "https://")
+	}
+	if c.exportDir != "" && !filepath.IsAbs(c.exportDir) {
+		return c, fmt.Errorf("METRICAS_EXPORT_DIR must be an absolute path, got %q", c.exportDir)
 	}
 	if c.family != "bolha" && c.family != "gcn" {
 		return c, fmt.Errorf("METRICAS_FAMILY must be bolha or gcn, got %q", c.family)
@@ -145,6 +151,8 @@ func healthcheck() int {
 
 func main() {
 	health := flag.Bool("healthcheck", false, "probe the local server and exit (for the container healthcheck)")
+	imp := flag.Bool("import", false, "read a daily summary (an export, plain or gzip) from stdin into the database and exit; days already there stay")
+	replace := flag.Bool("replace", false, "with -import: replace the values already there")
 	flag.Parse()
 	if *health {
 		os.Exit(healthcheck())
@@ -166,9 +174,22 @@ func main() {
 		log.Fatal(err)
 	}
 	defer st.Close()
+	st.maxGap = cfg.maxGap
+	if *imp {
+		n, err := st.load(os.Stdin, cfg.loc, *replace)
+		if err != nil {
+			log.Fatalf("import: %v", err) // #nosec G706 -- our own stdin, quoted values
+		}
+		log.Printf("import: %d values", n)
+		return
+	}
 	app := newServer(cfg, tmpl)
 	if cfg.numerosURL != "" {
 		app.space = newSpaceReader(cfg.numerosURL)
+	}
+	var exp *exporter
+	if cfg.exportDir != "" {
+		exp = &exporter{st: st, dir: cfg.exportDir, loc: cfg.loc, now: time.Now}
 	}
 	app.refresh(st)
 	srv := &http.Server{
@@ -193,7 +214,7 @@ func main() {
 		maxGap:   cfg.maxGap,
 		backfill: cfg.backfill,
 		now:      time.Now,
-		updated:  func() { app.refresh(st) },
+		updated:  func() { app.refresh(st); exp.kick() },
 	}
 	if _, ok := queries["top_paths"]; ok {
 		col.routes = loki

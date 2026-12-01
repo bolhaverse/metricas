@@ -6,13 +6,16 @@
 .soon{border:1px dashed var(--border-strong);border-radius:16px;padding:18px;color:var(--text-dim);font-size:.92rem}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 
-/* period switch without JavaScript: two radios, the page shows .p-h or .p-w */
+/* period switch without JavaScript: one radio per period, the page shows its .p-* parts */
 .periods{position:sticky;top:0;z-index:5;background:var(--paper);padding:10px 0;display:flex;gap:8px;align-items:center}
 .periods input{position:absolute;opacity:0;pointer-events:none}
 .periods label{font-family:var(--mono);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;border:1px solid var(--border);border-radius:999px;padding:7px 15px;cursor:pointer;color:var(--text-dim);background:var(--surface)}
 .periods input:checked+label{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
 .periods input:focus-visible+label{outline:2px solid var(--accent);outline-offset:2px}
-body:has(#p-h:checked) .p-w, body:has(#p-w:checked) .p-h{display:none}
+body:has(#p-h:checked) .p-w, body:has(#p-h:checked) .p-m, body:has(#p-h:checked) .p-y,
+body:has(#p-w:checked) .p-h, body:has(#p-w:checked) .p-m, body:has(#p-w:checked) .p-y,
+body:has(#p-m:checked) .p-h, body:has(#p-m:checked) .p-w, body:has(#p-m:checked) .p-y,
+body:has(#p-y:checked) .p-h, body:has(#p-y:checked) .p-w, body:has(#p-y:checked) .p-m{display:none!important}
 
 .tiles{margin:22px 0 10px}
 /* every tile shares the grid rows (label / value / note), so the numbers line
@@ -38,7 +41,7 @@ body:has(#p-h:checked) .p-w, body:has(#p-w:checked) .p-h{display:none}
 .bars li .track .bg{fill:var(--surface-2)}
 .bars li .track .fg{fill:var(--accent)}
 
-/* 7-day charts: one column per day, height from the hNN class (no inline style under the CSP) */
+/* charts: one column per hour, day or month, height from the hNN class (no inline style under the CSP) */
 .chartcard{padding:0 18px 16px}
 .chartcard h3{padding:15px 0 6px}
 .week{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;align-items:end;height:150px;margin-top:8px}
@@ -77,3 +80,51 @@ footer br+a{color:var(--text-faint)}
 .space .kv li{display:flex;justify-content:space-between;gap:16px;padding:12px 0;border-top:1px solid var(--border)}
 .space .kv li:first-child{border-top:0}
 .space .kv .v{font-family:var(--mono);color:var(--accent-strong);white-space:nowrap}
+
+/* periods: the dates under the switch, dense charts, calendar and month table */
+.periods{flex-wrap:wrap}
+.periods label{min-height:40px;display:inline-flex;align-items:center}
+.range{font-family:var(--mono);font-size:.8rem;color:var(--text-dim);margin:8px 0 0}
+.range+.soon,.soon+.soon{margin-top:14px}
+.week .v{min-height:1.5em}
+.week.n24,.days.n24{grid-template-columns:repeat(24,minmax(0,1fr));gap:3px}
+.week.n30,.days.n30{grid-template-columns:repeat(30,minmax(0,1fr));gap:2px}
+.week.n12,.days.n12{grid-template-columns:repeat(12,minmax(0,1fr));gap:6px}
+.n24 .b,.n30 .b{border-radius:4px 4px 0 0}
+.n24 .v,.n30 .v,.week.n12 .v{overflow:visible;display:flex;justify-content:center}
+.days.n24 span,.days.n30 span{white-space:nowrap;letter-spacing:0;text-transform:none;width:0;justify-self:center;display:flex;justify-content:center}
+.days.n12 span{letter-spacing:0}
+.week .col.none .b{background:none;border:0;border-bottom:1px dashed var(--border-strong)}
+.week .col:hover .b{outline:2px solid var(--accent-strong);outline-offset:1px}
+.chartnote{margin:12px 0 0;font-size:.82rem;color:var(--text-dim)}
+.stack{display:grid;gap:16px;margin-top:16px}
+.stack>*{min-width:0}
+.cal,.mm{padding-bottom:14px}
+.scroll{overflow-x:auto;padding:0 18px}
+.scroll:focus-visible{outline:2px solid var(--accent-strong);outline-offset:-2px}
+.cal svg{display:block}
+.cal text{font:10px var(--mono);fill:var(--text-dim)}
+:root{--q1:#F6E3A6;--q2:#EFC64F;--q3:#CF9A10;--q4:#9A6E00;--q5:#5F4300}
+:root[data-family="gcn"]{--q1:#F8D5D9;--q2:#EFA0AA;--q3:#DE5868;--q4:#B01D31;--q5:#6E0D1A}
+@media (prefers-color-scheme:dark){
+  :root{--q1:#4a3c10;--q2:#785f12;--q3:#a98414;--q4:#d9a81c;--q5:#ffdc7a}
+  :root[data-family="gcn"]{--q1:#45181e;--q2:#75232e;--q3:#ad3342;--q4:#e45262;--q5:#ffb0b8}
+}
+rect.q0{fill:none;stroke:var(--border-strong);stroke-dasharray:2 2}
+rect.q1{fill:var(--q1)}rect.q2{fill:var(--q2)}rect.q3{fill:var(--q3)}rect.q4{fill:var(--q4)}rect.q5{fill:var(--q5)}
+.scale{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:8px 18px 0;font-size:.78rem;color:var(--text-dim)}
+.scale i{width:13px;height:13px;border-radius:3px}
+i.q0{border:1px dashed var(--border-strong);margin-left:10px}
+i.q1{background:var(--q1)}i.q2{background:var(--q2)}i.q3{background:var(--q3)}i.q4{background:var(--q4)}i.q5{background:var(--q5)}
+.mm table{min-width:560px;font-variant-numeric:tabular-nums}
+.mm th,.mm td{white-space:nowrap;vertical-align:middle}
+.mm td,.mm thead th:not(:first-child){text-align:right}
+.mm tbody th{font-weight:600}
+.routes .bars{padding-top:12px}
+@media (max-width:520px){
+  .two{grid-template-columns:minmax(0,1fr)}
+  .periods label{padding:7px 12px}
+  .days.n12 span{font-size:.56rem}
+  .week.n24,.days.n24{gap:2px}
+  .week.n12,.days.n12{gap:3px}
+}

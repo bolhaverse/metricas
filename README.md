@@ -1,7 +1,7 @@
 # metricas
 
 One public page that shows how big a Mastodon instance is, in numbers anyone can read: data sent,
-speed, requests and the work done behind the scenes, today and over the last 7 days, with charts,
+speed, requests and the work done behind the scenes, today, this week, month and year, with charts,
 records and how many people are connected right now. It runs at
 [metricas.bolha.us](https://metricas.bolha.us).
 
@@ -28,7 +28,10 @@ a person.
 - **Behind the scenes**: background jobs done by Sidekiq, and five of them in plain words (deliveries
   to the fediverse, posts received, push notifications, link previews, e-mails).
 - **Connected now**: clients with the live timeline open.
-- **Busiest addresses**: the ten route shapes with the most requests, today and in the last 7 days
+- **Four periods**: today by hour, the last 7 and 30 days by day, the last 12 months by month. The year
+  adds a calendar of the data sent and a month by month table; data sent is compared with the same
+  stretch of the period before.
+- **Busiest addresses**: the ten route shapes with the most requests in the period
   (`/api/v1/statuses/:id`, never a real address: see
   [decision 0003](docs/decisions/0003-top-routes.md)).
 - **Space used** (database, Redis, media, search), read from numeros when `METRICAS_NUMEROS_URL` is set.
@@ -44,8 +47,8 @@ bucket was stored for 45 minutes (for monitoring); `/healthz` only says the serv
    the collector runs one instant query per metric for the bucket that closed.
 2. Each source's numbers for a bucket are stored together, or not at all. A source that fails is
    retried on the next round, and holes up to `METRICAS_MAX_GAP` (48 h) are filled after a restart.
-3. After each round the page's numbers are rebuilt from SQLite: today, the last 7 days, the chart
-   per day and the records. Visitors get that ready-made page.
+3. After each round the samples are added up into a daily summary, and the page's numbers are rebuilt
+   from SQLite: the four periods, their charts and the records. Visitors get that ready-made page.
 
 ## Install
 
@@ -75,11 +78,24 @@ to the two query APIs.
 | `METRICAS_NUMEROS_URL` | none | numeros' `numeros.json`, for the space-used card (hidden without it) |
 | `METRICAS_MAX_GAP` | `48h` | how far back a missing bucket is still collected |
 | `METRICAS_BACKFILL` | `0s` | on an empty database, start this far back |
+| `METRICAS_EXPORT_DIR` | none | absolute path of a directory on another machine's disk (NFS is fine) for a daily copy of the summary |
 | `METRICAS_LISTEN` | `:8080` | address to listen on; the healthcheck follows it |
 | `METRICAS_LANG` | `en` | language when the browser asks for neither pt nor en |
 | `METRICAS_FAMILY` | `bolha` | look: `bolha` (yellow) or `gcn` (red) |
 
 The image is `registry.gutocarvalho.net/images/metricas:<X.Y.Z-BUILD>`.
+
+**Backup and restore.** The SQLite file is the only copy of the history, so set `METRICAS_EXPORT_DIR`:
+each day the summary is written there as `metricas-daily-YYYY-MM-DD.json.gz` (30 days, and the first of
+each month for good). To restore into a new database, feed it one of those files; days already there
+stay, unless `-replace` ([decision 0004](docs/decisions/0004-daily-summary.md)):
+
+```sh
+kubectl exec -i deploy/metricas -- /metricas -import < metricas-daily-2026-12-01.json.gz
+```
+
+The same command takes numbers from elsewhere, such as Sidekiq's own count of tasks per day, as
+`{"version":1,"timezone":"America/Sao_Paulo","meta":{"jobs_imported_until":"2026-11-16"},"days":{"2026-09-07":{"jobs_total":500}}}`.
 
 ## Queries
 
@@ -153,7 +169,8 @@ browser ──HTTPS──▶ reverse proxy ──HTTP──▶ metricas (page on
 ```
 
 **Where data lives.** In the SQLite file: sums per 10 minutes (bytes, request counts, job counts,
-connections), and which source answered for each bucket. No IP, account, URL or user agent is stored;
+connections), which source answered for each bucket, and the daily summary. A copy of the summary goes
+to `METRICAS_EXPORT_DIR`, when set. No IP, account, URL or user agent is stored;
 those stay in the sources. The browser gets one cookie, the language.
 
 ## Development

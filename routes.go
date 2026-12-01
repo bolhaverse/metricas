@@ -34,7 +34,7 @@ const (
 	maxRouteLen = 80
 	topRoutes   = 10
 	// routeKeep is how long the per-bucket counts stay: the page shows today and the last 7
-	// days, so 8 days is enough (the totals above are kept forever, these are not).
+	// days, so 8 days is enough (daily.go keeps each day's busiest shapes for the longer periods).
 	routeKeep = 8 * 24 * time.Hour
 )
 

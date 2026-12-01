@@ -235,29 +235,29 @@ func TestBuildView(t *testing.T) {
 	if err != nil || !v.Ready {
 		t.Fatal(v, err)
 	}
-	if got := v.Today.bytes(); got != 760e6 {
+	if got := v.P[pH].bytes(); got != 760e6 {
 		t.Errorf("today bytes = %v", got)
 	}
-	if got := v.Week.bytes(); got != 1660e6 {
+	if got := v.P[pW].bytes(); got != 1660e6 {
 		t.Errorf("week bytes = %v", got)
 	}
-	if v.Today.Sum["jobs_total"] != 80 || v.Today.reqs() != 15 {
-		t.Errorf("today: %v", v.Today.Sum)
+	if v.P[pH].Sum["jobs_total"] != 80 || v.P[pH].reqs() != 15 {
+		t.Errorf("today: %v", v.P[pH].Sum)
 	}
-	if v.Today.LokiSecs != 1200 {
-		t.Errorf("loki seconds = %v", v.Today.LokiSecs)
+	if v.P[pH].LokiSecs != 1200 {
+		t.Errorf("loki seconds = %v", v.P[pH].LokiSecs)
 	}
-	if h := v.Today.hitPct(); h != 80 {
+	if h := v.P[pH].hitPct(); h != 80 {
 		t.Errorf("hit = %v", h)
 	}
-	if v.Today.PeakBytes != 700e6 || !v.Today.PeakAt.Equal(today.Add(10*time.Hour)) {
-		t.Errorf("peak %v at %v", v.Today.PeakBytes, v.Today.PeakAt)
+	if v.P[pH].PeakBytes != 700e6 || !v.P[pH].PeakAt.Equal(today.Add(10*time.Hour)) {
+		t.Errorf("peak %v at %v", v.P[pH].PeakBytes, v.P[pH].PeakAt)
 	}
 	if !v.HasLive || v.Live != 9 {
 		t.Errorf("live = %v", v.Live)
 	}
-	if len(v.Days) != 7 || !v.Days[6].Date.Equal(today) || v.Days[5].bytes() != 900e6 || v.Days[0].Has || !v.Days[5].Has {
-		t.Errorf("days: %+v", v.Days)
+	if d := v.P[pW].Slots; len(d) != 7 || !d[6].At.Equal(today) || d[5].bytes() != 900e6 || d[0].hasNet() || !d[5].hasNet() {
+		t.Errorf("days: %+v", d)
 	}
 	if v.RecBytes.Value != 5e9 || v.RecDeliv.Value != 40 || v.RecLive.Value != 9 {
 		t.Errorf("records: %+v %+v %+v", v.RecBytes, v.RecDeliv, v.RecLive)
@@ -266,8 +266,8 @@ func TestBuildView(t *testing.T) {
 		t.Errorf("record speed = %v, want %v", v.RecSpeed.Value, want)
 	}
 	// avg speed today = 760 MB over 20 min
-	if want := 760e6 * 8 / 1200 / 1e6; !near(v.Today.avgMbps(), want) {
-		t.Errorf("avg = %v want %v", v.Today.avgMbps(), want)
+	if want := 760e6 * 8 / 1200 / 1e6; !near(v.P[pH].avgMbps(), want) {
+		t.Errorf("avg = %v want %v", v.P[pH].avgMbps(), want)
 	}
 }
 
@@ -328,7 +328,7 @@ func TestIndexWithData(t *testing.T) {
 	ts := pageServer(t, st, now)
 	_, pt := get(t, ts.URL+"/?lang=pt")
 	for _, want := range []string{"O bolha.us <em>em movimento</em>", "31,4<small>GB</small>", "2,4<small>mi</small>",
-		"812<small>mil</small>", "1.284", "Fotos e vídeos", "27,1 GB · 86%", "85%", "Entregas para o fediverso",
+		"812<small>mil</small>", "1.284", `id="p-y"`, "Mês a mês", "nov/2026 (em curso)", "seg 16/11/2026, até 13:50", "10/11 a 16/11", "dez/2025 a nov/2026", "A contagem começou em seg 16/11/2026", `class="q5"`, `<rect class="q0"`, "Fotos e vídeos", "27,1 GB · 86%", "85%", "Entregas para o fediverso",
 		"512 mil", "atualizado às 13:50", "próxima às 14:02", `id="p-w"`, "numeros.bolha.us", "class=\"b h100\"", "Recordes"} {
 		if !strings.Contains(pt, want) {
 			t.Errorf("pt page lacks %q", want)
@@ -344,7 +344,7 @@ func TestIndexWithData(t *testing.T) {
 		}
 	}
 	for _, body := range []string{pt, en} {
-		for _, bad := range []string{"style=", "<script", "onclick=", "{name}", "{t}", "{v}", "{p}", "{d}"} {
+		for _, bad := range []string{"style=", "<script", "onclick=", "{name}", "{t}", "{v}", "{p}", "{d}", "{a}", "{b}", "{w}", "{n}"} {
 			if strings.Contains(body, bad) {
 				t.Errorf("page has %q", bad)
 			}

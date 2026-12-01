@@ -14,7 +14,8 @@ import (
 
 // Space used (database, Redis, media, search) comes from the sister app numeros, which already
 // measures it: METRICAS_NUMEROS_URL points at its numeros.json. It is read every 10 minutes and
-// only the last answer is kept, in memory. Without an answer the card is hidden.
+// the last answer is kept in memory for the card (hidden without one); the daily summary keeps one
+// size per day.
 
 // spaceKeys are the parts the page shows, in this order; anything else in the answer is ignored.
 var spaceKeys = []string{"postgresql", "redis", "media", "search"}
@@ -30,6 +31,7 @@ type spaceReader struct {
 	url    string
 	client *http.Client
 	last   atomic.Pointer[[]spaceItem]
+	at     atomic.Int64 // unix seconds of that answer
 }
 
 func newSpaceReader(u string) *spaceReader {
@@ -48,6 +50,14 @@ func (r *spaceReader) items() []spaceItem {
 		return *p
 	}
 	return nil
+}
+
+// fresh is the last answer when it is recent enough to be recorded as the day's size.
+func (r *spaceReader) fresh(now time.Time) []spaceItem {
+	if r == nil || now.Sub(time.Unix(r.at.Load(), 0)) > time.Hour {
+		return nil
+	}
+	return r.items()
 }
 
 func (r *spaceReader) read(ctx context.Context) error {
@@ -72,6 +82,7 @@ func (r *spaceReader) read(ctx context.Context) error {
 		return err
 	}
 	r.last.Store(&items)
+	r.at.Store(time.Now().Unix())
 	return nil
 }
 

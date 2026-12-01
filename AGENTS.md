@@ -24,18 +24,21 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are METRICAS_* varia
 | `sources.go` | metric keys, query file loading and validation, the Prometheus/Loki instant-query client |
 | `collector.go` | 10-minute buckets: which are due, collecting one source per bucket, retries and holes |
 | `routes.go` | the busiest route shapes: allowed patterns, collected on its own step (decision 0003) |
-| `space.go` | space used, read from numeros' `numeros.json` (METRICAS_NUMEROS_URL), kept in memory |
+| `space.go` | space used, read from numeros' `numeros.json` (METRICAS_NUMEROS_URL): in memory for the card, one size per day in the summary |
 | `store.go` | SQLite (WAL, local disk only): samples per bucket and metric, which source answered |
-| `view.go` | the sums: today, last 7 days, per day, peak, records, in METRICAS_TIMEZONE |
+| `daily.go` | the daily summary: one value per local day and metric, rolled up after each round (decision 0004) |
+| `export.go` | the daily copy of the summary (METRICAS_EXPORT_DIR) and `-import` |
+| `view.go` | the four periods, their columns, comparison, calendar, months and records, in METRICAS_TIMEZONE |
 | `page.go` | numbers and dates in pt/en, the page's data (tiles, bars, rows, cards) |
 | `metricas_test.go` | tests for the files above (fake sources, fake clock, real SQLite) |
 | `server.go` | routes, security headers, panic recovery, page rendering, error pages |
 | `i18n.go` | every text in pt and en; language from `?lang=`, cookie, Accept-Language, METRICAS_LANG |
 | `version.go` | version `X.Y.Z-BUILD` from `VERSION` + CI build number; releases from `CHANGELOG.md` |
 | `internal/relnotes/` | copy of open/gcn/relnotes (update with its `sync.sh`, never by hand) |
-| `templates/` | `base.html` (head/foot), `index.html` (the page, with the `week` and `row` blocks), `notes.html`, `error.html` |
+| `templates/` | `base.html` (head/foot), `index.html` (the page, with the `chart`, `lists` and `row` blocks), `notes.html`, `error.html` |
 | `assets/` | `style.css` (copy from open/gcn/ui, never edited here); `metricas.css` (periods, charts, bars; heights as `hNN` classes); nothing inline |
 | `VISUAL.md` | the visual standard (copy from open/gcn/ui) |
+| `daily_test.go` | tests for the daily summary, the periods, export and import |
 | `server_test.go` | tests for everything above |
 | `.gitlab-ci.yml` | shared security stage + test job + image build on `main` |
 | `Dockerfile`, `docker-compose.yml`, `.env.example` | how it runs |

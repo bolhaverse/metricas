@@ -3,6 +3,20 @@
 All notable changes to metricas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/metricas:<version>-<build>`.
 
+## 0.3.0 — 2026-12-01
+
+- Novo: os números do mês e do ano, além de hoje e da semana, com um gráfico para cada período (por hora,
+  por dia ou por mês), um calendário dos dados enviados e uma tabela mês a mês. Os dados enviados são
+  comparados com o período anterior quando os dois foram contados por inteiro. O espaço usado passa a ter
+  histórico, e os endereços mais acessados também valem para o mês e o ano. / New: the numbers of the
+  month and the year, besides today and the week, with a chart for each period (per hour, day or month),
+  a calendar of the data sent and a month by month table. Data sent is compared with the period before
+  when both were counted in full. Space used now has a history, and the busiest addresses cover the
+  month and the year too.
+- Para quem hospeda: resumo diário guardado para sempre, cópia diária fora do servidor
+  (`METRICAS_EXPORT_DIR`) e `metricas -import` para restaurar. / For those who host it: a daily summary
+  kept forever, a daily copy off the server (`METRICAS_EXPORT_DIR`) and `metricas -import` to restore it.
+
 ## 0.2.0 — 2026-11-17
 
 - Novo: os endereços mais acessados, hoje e nos últimos 7 dias, como `/api/v1/statuses/:id` (nomes de

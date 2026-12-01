@@ -11,62 +11,75 @@
 <div class="periods" role="radiogroup" aria-label="{{.T.period}}">
   <input type="radio" name="p" id="p-h" checked><label for="p-h">{{.T.p_today}}</label>
   <input type="radio" name="p" id="p-w"><label for="p-w">{{.T.p_week}}</label>
+  <input type="radio" name="p" id="p-m"><label for="p-m">{{.T.p_month}}</label>
+  <input type="radio" name="p" id="p-y"><label for="p-y">{{.T.p_year}}</label>
 </div>
+<p class="range">{{range .M.Ranges}}<span class="p-{{.K}}">{{.Text}}</span>{{end}}</p>
+{{range .M.Began}}<p class="soon p-{{.K}}">{{.Text}}</p>{{end}}
 
 <section class="tiles">
   {{range .M.Tiles}}<div class="tile{{if .Hl}} hl{{end}}{{if .Live}} live{{end}}">
     <div class="lab">{{.Label}}</div>
-    {{if .Periodic}}<div class="val p-h">{{.Today.V}}{{if .Today.U}}<small>{{.Today.U}}</small>{{end}}</div><div class="val p-w">{{.Week.V}}{{if .Week.U}}<small>{{.Week.U}}</small>{{end}}</div>
-    {{else}}<div class="val">{{.Today.V}}{{if .Today.U}}<small>{{.Today.U}}</small>{{end}}</div>{{end}}
-    {{if .SubWeek}}<div class="sub p-h">{{.Sub}}</div><div class="sub p-w">{{.SubWeek}}</div>{{else if .Sub}}<div class="sub">{{.Sub}}</div>{{end}}
+    {{range .Vals}}<div class="val p-{{.K}}">{{template "num" .}}</div>{{end}}
+    {{range .Vals}}<div class="sub p-{{.K}}">{{.Sub}}</div>{{end}}
   </div>
   {{end}}
 </section>
 
 <div class="cat"><h2>{{.T.s_net}}</h2><span class="rule"></span><span class="note">{{.T.s_net_note}}</span></div>
 <div class="two">
-  <div class="card chartcard"><h3>{{.T.ch_bytes}} <small>{{.T.days7}}</small></h3>{{template "week" .M.TrafficBars}}</div>
-  <div class="card"><h3>{{.T.dest_title}} <small class="p-h">{{.T.today}}</small><small class="p-w">{{.T.days7}}</small></h3>
-    <ul class="bars p-h">{{range .M.DestToday}}{{template "row" .}}{{end}}</ul>
-    <ul class="bars p-w">{{range .M.DestWeek}}{{template "row" .}}{{end}}</ul>
+  <div class="card chartcard"><h3>{{.T.t_bytes}} {{template "notes" .M.TrafficChart}}</h3>{{template "charts" .M.TrafficChart}}</div>
+  <div class="card"><h3>{{.T.dest_title}}</h3>{{template "lists" .M.Dest}}
     {{if .M.Hit}}<p class="emptyrow">{{.M.Hit}}</p>{{end}}
+  </div>
+</div>
+<div class="p-y stack">
+  <div class="card cal"><h3>{{.T.cal_title}} <small>{{.T.cal_note}}</small></h3>
+    <div class="scroll" tabindex="0" role="region" aria-label="{{.T.cal_title}}"><svg viewBox="0 0 {{.M.Calendar.W}} 132" width="{{.M.Calendar.W}}" height="132" role="img" aria-label="{{.T.cal_label}}">{{range .M.Calendar.Months}}<text x="{{.X}}" y="11">{{.Text}}</text>{{end}}{{range .M.Calendar.Squares}}<rect class="q{{.Q}}" x="{{.X}}" y="{{.Y}}" width="14" height="14" rx="3"><title>{{.Title}}</title></rect>{{end}}</svg></div>
+    <p class="scale" aria-hidden="true">{{.T.less}} <i class="q1"></i><i class="q2"></i><i class="q3"></i><i class="q4"></i><i class="q5"></i> {{.T.more}} <i class="q0"></i> {{.T.nodata}}</p>
+  </div>
+  <div class="card mm"><h3>{{.T.mm_title}} <small>{{.T.mm_note}}</small></h3>
+    <div class="scroll" tabindex="0" role="region" aria-label="{{.T.mm_title}}"><table>
+      <thead><tr><th scope="col">{{.T.mm_month}}</th><th scope="col">{{.T.mm_bytes}}</th><th scope="col">{{.T.s_reqs}}</th><th scope="col">{{.T.mm_deliv}}</th><th scope="col">{{.T.mm_jobs}}</th><th scope="col">{{.T.mm_speed}}</th></tr></thead>
+      <tbody>{{range .M.MonthRows}}<tr><th scope="row">{{.Label}}</th><td>{{.Bytes}}</td><td>{{.Reqs}}</td><td>{{.Deliveries}}</td><td>{{.Jobs}}</td><td>{{.Speed}}</td></tr>{{end}}</tbody>
+    </table></div>
   </div>
 </div>
 
 <div class="cat"><h2>{{.T.s_reqs}}</h2><span class="rule"></span><span class="note">{{.T.s_reqs_note}}</span></div>
 <div class="two">
-  <div class="card chartcard"><h3>{{.T.ch_reqs}} <small>{{.T.days7}}</small></h3>{{template "week" .M.ReqBars}}</div>
-  <div class="card"><h3>{{.T.who_title}} <small class="p-h">{{.T.today}}</small><small class="p-w">{{.T.days7}}</small></h3>
-    <ul class="bars p-h">{{range .M.WhoToday}}{{template "row" .}}{{end}}</ul>
-    <ul class="bars p-w">{{range .M.WhoWeek}}{{template "row" .}}{{end}}</ul>
-  </div>
+  <div class="card chartcard"><h3>{{.T.t_reqs}} {{template "notes" .M.ReqChart}}</h3>{{template "charts" .M.ReqChart}}</div>
+  <div class="card"><h3>{{.T.who_title}}</h3>{{template "lists" .M.Who}}</div>
 </div>
 
-{{if or .M.RoutesToday .M.RoutesWeek}}<div class="cat"><h2>{{.T.s_routes}}</h2><span class="rule"></span><span class="note">{{.T.s_routes_note}}</span></div>
-<div class="card routes"><h3>{{.T.s_routes}} <small class="p-h">{{.T.today}}</small><small class="p-w">{{.T.days7}}</small></h3>
-  <ol class="bars p-h">{{range .M.RoutesToday}}{{template "row" .}}{{end}}</ol>
-  <ol class="bars p-w">{{range .M.RoutesWeek}}{{template "row" .}}{{end}}</ol>
+{{if .M.HasRoutes}}<div class="cat"><h2>{{.T.s_routes}}</h2><span class="rule"></span><span class="note">{{.T.s_routes_note}}</span></div>
+<div class="card routes">
+  {{range .M.Routes}}<ol class="bars p-{{.K}}">{{range .Rows}}{{template "row" .}}{{end}}</ol>{{end}}
   <p class="emptyrow">{{.T.routes_d}}</p>
 </div>{{end}}
 
 <div class="cat"><h2>{{.T.s_jobs}}</h2><span class="rule"></span><span class="note">{{.T.s_jobs_note}}</span></div>
 <div class="what">
-  {{range .M.Cards}}<div class="tile"><div class="lab">{{.Label}}</div><div class="val p-h">{{.Today}}</div><div class="val p-w">{{.Week}}</div><p>{{.Desc}}</p></div>
+  {{range .M.Cards}}<div class="tile"><div class="lab">{{.Label}}</div>{{range .Vals}}<div class="val p-{{.K}}">{{.String}}</div>{{end}}<p>{{.Desc}}</p></div>
   {{end}}
 </div>
-<div class="card chartcard gapcard"><h3>{{.T.ch_jobs}} <small>{{.T.days7}}</small></h3>{{template "week" .M.Jobs}}</div>
+<div class="card chartcard gapcard"><h3>{{.T.ch_jobs}} {{template "notes" .M.JobsChart}}</h3>{{template "charts" .M.JobsChart}}
+  {{range .M.JobsNote}}<p class="chartnote p-{{.K}}">{{.Text}}</p>{{end}}
+</div>
 
 {{if .M.Space}}<div class="cat"><h2>{{.T.s_space}}</h2><span class="rule"></span><span class="note">{{.T.s_space_note}}</span></div>
-<div class="card space"><ul class="kv">{{range .M.Space}}<li><span>{{.Label}}</span><span class="v">{{.Value}}</span></li>{{end}}</ul></div>{{end}}
+<div class="card space"><ul class="kv">{{range .M.Space}}<li><span>{{.Label}}</span><span class="v">{{.Value}}</span></li>{{end}}</ul></div>
+{{range .M.SpaceChart}}<div class="card chartcard gapcard p-{{.K}}"><h3>{{$.T.sp_total}} <small>{{.Note}}</small></h3>{{template "chart" .}}</div>{{end}}{{end}}
 
 {{if .M.Records}}<div class="cat"><h2>{{.T.s_rec}}</h2><span class="rule"></span><span class="note">{{.M.Since}}</span></div>
 <div class="tiles rec">
-  {{range .M.Records}}<div class="tile"><div class="lab">{{.Label}}</div><div class="val">{{.Today.V}}{{if .Today.U}}<small>{{.Today.U}}</small>{{end}}</div><div class="sub">{{.Sub}}</div></div>
+  {{range .M.Records}}<div class="tile"><div class="lab">{{.Label}}</div>{{range .Vals}}<div class="val">{{template "num" .}}</div><div class="sub">{{.Sub}}</div>{{end}}</div>
   {{end}}
 </div>{{end}}
 
 <div class="cat"><h2>{{.T.s_how}}</h2><span class="rule"></span></div>
 <dl class="legend">
+  <div><dt><span class="pill">{{.T.l_period}}</span></dt><dd>{{.T.l_period_d}}</dd></div>
   <div><dt><span class="pill accent">{{.T.l_bytes}}</span></dt><dd>{{.T.l_bytes_d}}</dd></div>
   <div><dt><span class="pill">{{.T.l_speed}}</span></dt><dd>{{.T.l_speed_d}}</dd></div>
   <div><dt><span class="pill">{{.T.l_reqs}}</span></dt><dd>{{.T.l_reqs_d}}</dd></div>
@@ -77,8 +90,16 @@
 {{end}}
 {{template "foot" .}}
 
-{{define "week"}}<div class="week" aria-hidden="true">{{range .}}<div class="col{{if .Today}} today{{end}}{{if .Rec}} rec{{end}}"><span class="v">{{.Value}}</span><span class="b h{{.H}}"></span></div>{{end}}</div>
-<div class="days">{{range .}}<span{{if .Today}} class="today"{{end}}>{{.Label}}</span>{{end}}</div>
-<table class="sr-only">{{range .}}<tr><th scope="row">{{.Label}}</th><td>{{.Value}}</td></tr>{{end}}</table>{{end}}
+{{define "num"}}{{.V}}{{if .U}}<small>{{.U}}</small>{{end}}{{end}}
+
+{{define "notes"}}{{range .}}<small class="p-{{.K}}">{{.Note}}</small>{{end}}{{end}}
+
+{{define "charts"}}{{range .}}<div class="p-{{.K}}">{{template "chart" .}}</div>{{end}}{{end}}
+
+{{define "chart"}}<div class="week n{{.N}}" aria-hidden="true">{{range .Bars}}<div class="col{{if .Now}} today{{end}}{{if .Rec}} rec{{end}}{{if .None}} none{{end}}" title="{{.Title}}: {{.Value}}"><span class="v">{{if .Show}}{{.Value}}{{end}}</span><span class="b h{{.H}}"></span></div>{{end}}</div>
+<div class="days n{{.N}}" aria-hidden="true">{{range .Bars}}<span{{if .Now}} class="today"{{end}}>{{if .Tick}}{{.Label}}{{end}}</span>{{end}}</div>
+<table class="sr-only">{{range .Bars}}<tr><th scope="row">{{.Title}}</th><td>{{.Value}}</td></tr>{{end}}</table>{{end}}
+
+{{define "lists"}}{{range .}}<ul class="bars p-{{.K}}">{{range .Rows}}{{template "row" .}}{{end}}</ul>{{end}}{{end}}
 
 {{define "row"}}<li><span>{{.Label}}{{if .Hint}}<br><span class="hint">{{.Hint}}</span>{{end}}</span><span class="v">{{.Value}}</span><svg class="track" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect class="bg" width="100" height="6" rx="3"/><rect class="fg" width="{{.Pct}}" height="6" rx="3"/></svg></li>{{end}}

@@ -115,17 +115,17 @@ func TestCollectRoutes(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []rankedRoute{{"/inbox", 30}, {"/api/v1/statuses/:id", 20}, {"/users/:user", 5}}
-	if len(v.RoutesToday) != 3 || len(v.RoutesWeek) != 3 {
-		t.Fatalf("%+v", v.RoutesToday)
+	if len(v.P[pH].Routes) != 3 || len(v.P[pY].Routes) != 3 {
+		t.Fatalf("%+v", v.P[pH].Routes)
 	}
 	for i, r := range want {
-		if v.RoutesToday[i] != r {
-			t.Fatalf("got %+v, want %+v", v.RoutesToday, want)
+		if v.P[pH].Routes[i] != r {
+			t.Fatalf("got %+v, want %+v", v.P[pH].Routes, want)
 		}
 	}
 	// the "routes" mark is not a source of numbers: the speed still counts loki's time only
-	if v.Today.LokiSecs != bucketSize.Seconds() {
-		t.Fatal(v.Today.LokiSecs)
+	if v.P[pH].LokiSecs != bucketSize.Seconds() {
+		t.Fatal(v.P[pH].LokiSecs)
 	}
 
 	// Rankings older than routeKeep are dropped when a new one is saved.

@@ -4,16 +4,19 @@ import (
 	"database/sql"
 	"fmt"
 	"net/url"
-	"strings"
 	"time"
 
 	_ "modernc.org/sqlite" // the "sqlite" driver, pure Go (CGO_ENABLED=0)
 )
 
 // store keeps one value per (10-minute bucket, metric). It is the only long-term copy of the
-// numbers: Prometheus and Loki keep days, the page shows records since the first bucket.
+// numbers: Prometheus and Loki keep days, the page shows years. The daily summary (daily.go) is
+// exported elsewhere once a day (export.go).
 // See docs/decisions/0002-sqlite-on-local-disk.md for why the file must not live on NFS.
-type store struct{ db *sql.DB }
+type store struct {
+	db     *sql.DB
+	maxGap time.Duration // how far back a late bucket can still arrive (METRICAS_MAX_GAP)
+}
 
 const schema = `
 CREATE TABLE IF NOT EXISTS sample (
@@ -50,11 +53,13 @@ func openStore(path string) (*store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1) // one writer, and reads are small: no contention worth a second connection
-	if _, err := db.Exec(schema); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("%s: %v", path, err)
+	for _, q := range []string{schema, dailySchema} {
+		if _, err := db.Exec(q); err != nil {
+			db.Close()
+			return nil, fmt.Errorf("%s: %v", path, err)
+		}
 	}
-	return &store{db: db}, nil
+	return &store{db: db, maxGap: 48 * time.Hour}, nil
 }
 
 func (s *store) Close() error { return s.db.Close() }
@@ -151,68 +156,6 @@ func (s *store) last() (time.Time, error) {
 	return time.Unix(b.Int64, 0).UTC(), nil
 }
 
-// dailyTotals sums each metric per local day over all history, for the records. The day is
-// computed in Go (the zone may have rules SQLite does not know), so this reads every row; at
-// one row per metric per 10 minutes that is ~1M rows a year, fine for a 10-minute job.
-func (s *store) dailyTotals(loc *time.Location, metrics []string) (map[string]map[string]float64, error) {
-	want := map[string]bool{}
-	args := make([]any, len(metrics))
-	marks := make([]string, len(metrics))
-	for i, m := range metrics {
-		want[m] = true
-		args[i], marks[i] = m, "?"
-	}
-	// #nosec G202 -- only "?" placeholders are joined; the values go as arguments
-	rows, err := s.db.Query(`SELECT bucket, metric, value FROM sample WHERE metric IN (`+strings.Join(marks, ",")+`)`, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[string]map[string]float64{} // day "2006-01-02" -> metric -> sum
-	for rows.Next() {
-		var b int64
-		var m string
-		var v float64
-		if err := rows.Scan(&b, &m, &v); err != nil {
-			return nil, err
-		}
-		if !want[m] {
-			continue
-		}
-		day := time.Unix(b, 0).In(loc).Format("2006-01-02")
-		if out[day] == nil {
-			out[day] = map[string]float64{}
-		}
-		out[day][m] += v
-	}
-	return out, rows.Err()
-}
-
-// maxBucketSum returns the bucket where the sum of the given metrics was largest, and that sum.
-func (s *store) maxBucketSum(metrics []string) (float64, time.Time, error) {
-	if len(metrics) == 0 {
-		return 0, time.Time{}, nil
-	}
-	args := make([]any, len(metrics))
-	marks := make([]string, len(metrics))
-	for i, m := range metrics {
-		args[i], marks[i] = m, "?"
-	}
-	// #nosec G202 -- only "?" placeholders are joined; the values go as arguments
-	q := `SELECT bucket, sum(value) AS v FROM sample WHERE metric IN (` + strings.Join(marks, ",") + `)
-		GROUP BY bucket ORDER BY v DESC, bucket ASC LIMIT 1`
-	var b int64
-	var v float64
-	err := s.db.QueryRow(q, args...).Scan(&b, &v)
-	if err == sql.ErrNoRows {
-		return 0, time.Time{}, nil
-	}
-	if err != nil {
-		return 0, time.Time{}, err
-	}
-	return v, time.Unix(b, 0).UTC(), nil
-}
-
 // saveRoutes writes one bucket's ranking and the mark that it was read, together, and drops
 // rankings older than `before`.
 func (s *store) saveRoutes(bucket time.Time, hits map[string]float64, at, before time.Time) error {
@@ -239,19 +182,5 @@ func (s *store) saveRoutes(bucket time.Time, hits map[string]float64, at, before
 
 // routeSums adds up the hits per route for buckets in [from, to).
 func (s *store) routeSums(from, to time.Time) (map[string]float64, error) {
-	rows, err := s.db.Query(`SELECT route, sum(hits) FROM route_hit WHERE bucket >= ? AND bucket < ? GROUP BY route`, from.Unix(), to.Unix())
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := map[string]float64{}
-	for rows.Next() {
-		var r string
-		var n float64
-		if err := rows.Scan(&r, &n); err != nil {
-			return nil, err
-		}
-		out[r] = n
-	}
-	return out, rows.Err()
+	return scanSums(s.db.Query(`SELECT route, sum(hits) FROM route_hit WHERE bucket >= ? AND bucket < ? GROUP BY route`, from.Unix(), to.Unix()))
 }

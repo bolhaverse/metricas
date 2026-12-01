@@ -206,6 +206,7 @@ func TestConfig(t *testing.T) {
 		"METRICAS_PROMETHEUS_URL": "prometheus:9090",
 		"METRICAS_LOKI_URL":       "",
 		"METRICAS_SIBLING_URL":    "http://numeros.bolha.us",
+		"METRICAS_EXPORT_DIR":     "backup",
 	} {
 		t.Run(k, func(t *testing.T) {
 			requiredEnv(t)
