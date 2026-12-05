@@ -206,6 +206,7 @@ func TestConfig(t *testing.T) {
 		"METRICAS_PROMETHEUS_URL": "prometheus:9090",
 		"METRICAS_LOKI_URL":       "",
 		"METRICAS_SIBLING_URL":    "http://numeros.bolha.us",
+		"METRICAS_SHIELD_URL":     "escudo.bolha.io",
 		"METRICAS_EXPORT_DIR":     "backup",
 	} {
 		t.Run(k, func(t *testing.T) {
@@ -219,8 +220,9 @@ func TestConfig(t *testing.T) {
 	requiredEnv(t)
 	t.Setenv("METRICAS_TIMEZONE", "America/Sao_Paulo")
 	t.Setenv("METRICAS_SIBLING_URL", "https://numeros.bolha.us")
+	t.Setenv("METRICAS_SHIELD_URL", "https://escudo.bolha.io")
 	c, err := loadConfig()
-	if err != nil || c.loc.String() != "America/Sao_Paulo" || c.siblingName != "numeros.bolha.us" || c.maxGap != 48*time.Hour {
+	if err != nil || c.loc.String() != "America/Sao_Paulo" || c.siblingName != "numeros.bolha.us" || c.shieldName != "escudo.bolha.io" || c.maxGap != 48*time.Hour {
 		t.Fatalf("%+v %v", c, err)
 	}
 }

@@ -87,6 +87,8 @@
   <div><dt><span class="pill">{{.T.l_live}}</span></dt><dd>{{.T.l_live_d}}</dd></div>
   <div><dt><span class="pill">{{.T.l_priv}}</span></dt><dd>{{.T.l_priv_d}}</dd></div>
 </dl>
+{{if .ShieldURL}}<div class="cat"><h2>{{.T.s_shield}}</h2><span class="rule"></span></div>
+<p class="soon">{{.T.shield}} <a href="{{.ShieldURL}}">{{.ShieldName}}</a>.</p>{{end}}
 {{end}}
 {{template "foot" .}}
 

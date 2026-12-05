@@ -140,6 +140,8 @@ func recoverPanics(next http.Handler) http.Handler {
 type page struct {
 	Name       string
 	SiblingURL string
+	ShieldURL  string // escudo: what the WAF blocked; empty hides the section
+	ShieldName string
 	M          metricsPage
 	Lang       string
 	Family     string // bolha | gcn: picks the accent and the "part of" link (VISUAL.md)
@@ -153,7 +155,7 @@ type page struct {
 
 func (s *server) newPage(w http.ResponseWriter, r *http.Request) page {
 	lang := s.language(w, r)
-	return page{Name: s.cfg.name, SiblingURL: s.cfg.siblingURL, Lang: lang, Family: s.cfg.family, T: s.texts[lang], Version: version, Path: r.URL.Path}
+	return page{Name: s.cfg.name, SiblingURL: s.cfg.siblingURL, ShieldURL: s.cfg.shieldURL, ShieldName: s.cfg.shieldName, Lang: lang, Family: s.cfg.family, T: s.texts[lang], Version: version, Path: r.URL.Path}
 }
 
 func (s *server) handleIndex(w http.ResponseWriter, r *http.Request) {

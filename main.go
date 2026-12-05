@@ -14,6 +14,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -44,6 +45,8 @@ type config struct {
 	siblingURL  string        // optional link to a sister page (numeros), shown in the header and footer
 	siblingName string        // its name in the footer ("numeros.bolha.us")
 	numerosURL  string        // optional numeros.json to read the space used from
+	shieldURL   string        // optional page of what the WAF blocked (escudo), linked at the end of the page
+	shieldName  string        // its host, the link text
 	maxGap      time.Duration // how far back a missing bucket is still collected
 	backfill    time.Duration // how far back to start on an empty database
 	exportDir   string        // optional directory for a daily copy of the summary (another machine's disk)
@@ -69,6 +72,7 @@ func loadConfig() (config, error) {
 		siblingURL:  os.Getenv("METRICAS_SIBLING_URL"),
 		siblingName: os.Getenv("METRICAS_SIBLING_NAME"),
 		numerosURL:  os.Getenv("METRICAS_NUMEROS_URL"),
+		shieldURL:   os.Getenv("METRICAS_SHIELD_URL"),
 		exportDir:   os.Getenv("METRICAS_EXPORT_DIR"),
 	}
 	tz, err := time.LoadLocation(env("METRICAS_TIMEZONE", "UTC"))
@@ -97,6 +101,13 @@ func loadConfig() (config, error) {
 	}
 	if c.siblingURL != "" && !strings.HasPrefix(c.siblingURL, "https://") {
 		return c, fmt.Errorf("METRICAS_SIBLING_URL must be an https URL, got %q", c.siblingURL)
+	}
+	if c.shieldURL != "" {
+		p, err := url.Parse(c.shieldURL)
+		if err != nil || p.Scheme != "https" || p.Host == "" {
+			return c, fmt.Errorf("METRICAS_SHIELD_URL must be an https URL, got %q", c.shieldURL)
+		}
+		c.shieldName = p.Host
 	}
 	if c.siblingName == "" {
 		c.siblingName = strings.TrimPrefix(c.siblingURL, "https://")

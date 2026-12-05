@@ -337,6 +337,9 @@ func TestIndexWithData(t *testing.T) {
 	if strings.Contains(pt, "atrasada") {
 		t.Error("fresh numbers marked late")
 	}
+	if strings.Contains(pt, "Proteção") {
+		t.Error("shield section without METRICAS_SHIELD_URL")
+	}
 	_, en := get(t, ts.URL+"/?lang=en")
 	for _, want := range []string{"bolha.us <em>in motion</em>", "31.4<small>GB</small>", "2.4<small>M</small>", "1,284", "Deliveries to the fediverse"} {
 		if !strings.Contains(en, want) {
@@ -435,5 +438,29 @@ func TestHeadersAndStatus(t *testing.T) {
 	empty := pageServer(t, testStore(t), b)
 	if res, _ := get(t, empty.URL+"/status"); res.StatusCode != http.StatusServiceUnavailable {
 		t.Errorf("empty status: %d", res.StatusCode)
+	}
+}
+
+// TestShieldLink: with METRICAS_SHIELD_URL the page ends with a link to escudo, in both languages.
+func TestShieldLink(t *testing.T) {
+	loc := sp(t)
+	st := testStore(t)
+	today := time.Date(2026, 11, 16, 0, 0, 0, 0, loc)
+	add(t, st, today.Add(13*time.Hour+40*time.Minute), map[string]float64{"bytes_web": 3.6e9, "req_web": 640e3, "live": 12})
+	tmpl, err := template.ParseFS(templateFS, "templates/*.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := newServer(config{listen: ":0", lang: "pt", family: "bolha", name: "bolha.us", loc: loc,
+		shieldURL: "https://escudo.bolha.io", shieldName: "escudo.bolha.io"}, tmpl)
+	s.now = func() time.Time { return today.Add(14 * time.Hour) }
+	s.refresh(st)
+	ts := httptest.NewServer(s.routes())
+	defer ts.Close()
+	link := `<a href="https://escudo.bolha.io">escudo.bolha.io</a>`
+	for lang, want := range map[string]string{"pt": "barrou antes de chegar ao bolha.us", "en": "blocked before it reached bolha.us"} {
+		if _, body := get(t, ts.URL+"/?lang="+lang); !strings.Contains(body, want) || !strings.Contains(body, link) {
+			t.Errorf("%s: no link to escudo", lang)
+		}
 	}
 }

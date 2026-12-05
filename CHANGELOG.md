@@ -3,6 +3,13 @@
 All notable changes to metricas. Versions follow [SemVer](https://semver.org/); images are
 published as `registry.gutocarvalho.net/images/metricas:<version>-<build>`.
 
+## 0.4.0 — 2026-12-05
+
+- Novo: o fim da página leva ao escudo.bolha.io, que mostra o que o firewall da bolha barrou. / New: the end
+  of the page links to escudo.bolha.io, which shows what the bubble's firewall blocked.
+- Para quem hospeda: `METRICAS_SHIELD_URL`; sem ela, a seção não aparece. / For those who host it:
+  `METRICAS_SHIELD_URL`; without it the section is not shown.
+
 ## 0.3.0 — 2026-12-01
 
 - Novo: os números do mês e do ano, além de hoje e da semana, com um gráfico para cada período (por hora,

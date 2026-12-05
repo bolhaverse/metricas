@@ -75,6 +75,7 @@ to the two query APIs.
 | `METRICAS_DB` | `/data/metricas.db` | the SQLite file, on a local disk |
 | `METRICAS_QUERIES` | built-in | JSON file replacing the queries |
 | `METRICAS_SIBLING_URL`, `METRICAS_SIBLING_NAME` | none | a sister page linked in the header and footer |
+| `METRICAS_SHIELD_URL` | none | the page of what the WAF blocked (e.g. [escudo](https://gitlab.gutocarvalho.net/open/bolha/escudo)), linked at the end of the page; empty: no such section |
 | `METRICAS_NUMEROS_URL` | none | numeros' `numeros.json`, for the space-used card (hidden without it) |
 | `METRICAS_MAX_GAP` | `48h` | how far back a missing bucket is still collected |
 | `METRICAS_BACKFILL` | `0s` | on an empty database, start this far back |
