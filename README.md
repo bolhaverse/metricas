@@ -119,7 +119,7 @@ return one number. The built-in ones are bolha.us's:
 ## Testing and security
 
 **Every pipeline.** GitLab CI ([`.gitlab-ci.yml`](.gitlab-ci.yml), plus the shared security
-stage from `open/gcn/ci-templates`, file `security.yml`) runs on every push to `main` and on
+stage from `open/base/ci-templates`, file `security.yml`) runs on every push to `main` and on
 merge requests. The image is built and published only from `main`.
 
 - Blocking (the pipeline fails and no image is published):
