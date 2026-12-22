@@ -19,7 +19,8 @@ Run it: `go run .` and open http://127.0.0.1:8080. Settings are METRICAS_* varia
 
 | File | What it holds |
 |---|---|
-| `main.go` | config from env (METRICAS_*), `-healthcheck`, the HTTP server with its timeouts, the collector goroutine, graceful shutdown |
+| `main.go` | config from env (METRICAS_*), `-healthcheck`, the HTTP server with its timeouts, the collector goroutine, JSON logs and the stop (goweb `logkit`, `probe`) |
+| `ops.go`, `ops_test.go` | `/metrics`, `/livez`, `/readyz` (goweb decisions 0018, 0020): `/metrics` only on the METRICAS_METRICS_LISTEN listener, never on the app's port |
 | `queries.json` | the built-in query per metric (bolha.us's); `METRICAS_QUERIES` replaces it |
 | `sources.go` | metric keys, query file loading and validation, the Prometheus/Loki instant-query client |
 | `collector.go` | 10-minute buckets: which are due, collecting one source per bucket, retries and holes |

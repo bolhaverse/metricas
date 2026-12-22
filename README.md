@@ -81,6 +81,7 @@ to the two query APIs.
 | `METRICAS_BACKFILL` | `0s` | on an empty database, start this far back |
 | `METRICAS_EXPORT_DIR` | none | absolute path of a directory on another machine's disk (NFS is fine) for a daily copy of the summary |
 | `METRICAS_LISTEN` | `:8080` | address to listen on; the healthcheck follows it |
+| `METRICAS_METRICS_LISTEN` | off | where `/metrics` (Prometheus) listens, like `:9090`; a port of its own, with no sign-in: never publish it |
 | `METRICAS_LANG` | `en` | language when the browser asks for neither pt nor en |
 | `METRICAS_FAMILY` | `bolha` | look: `bolha` (yellow) or `gcn` (red) |
 

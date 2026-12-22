@@ -7,7 +7,6 @@ package main
 import (
 	"context"
 	"embed"
-	"errors"
 	"flag"
 	"fmt"
 	"html/template"
@@ -22,6 +21,9 @@ import (
 	"syscall"
 	"time"
 	_ "time/tzdata" // the distroless image has no zoneinfo
+
+	"gitlab.gutocarvalho.net/open/base/goweb/logkit"
+	"gitlab.gutocarvalho.net/open/base/goweb/metrics"
 )
 
 //go:embed templates/*.html
@@ -50,6 +52,8 @@ type config struct {
 	maxGap      time.Duration // how far back a missing bucket is still collected
 	backfill    time.Duration // how far back to start on an empty database
 	exportDir   string        // optional directory for a daily copy of the summary (another machine's disk)
+
+	metrics metrics.Config // the /metrics listener; off when empty
 }
 
 func env(key, fallback string) string {
@@ -121,6 +125,10 @@ func loadConfig() (config, error) {
 	if _, _, err := net.SplitHostPort(c.listen); err != nil {
 		return c, fmt.Errorf("METRICAS_LISTEN must be host:port or :port, got %q", c.listen)
 	}
+	c.metrics.Listen = os.Getenv("METRICAS_METRICS_LISTEN")
+	if c.metrics.Check() != nil {
+		return c, fmt.Errorf("METRICAS_METRICS_LISTEN must be host:port or :port, got %q", c.metrics.Listen)
+	}
 	if _, ok := translations[c.lang]; !ok {
 		return c, fmt.Errorf("METRICAS_LANG must be pt or en, got %q", c.lang)
 	}
@@ -168,28 +176,31 @@ func main() {
 	if *health {
 		os.Exit(healthcheck())
 	}
+	if !*imp { // -import is a command a person runs: plain text
+		logkit.Init("metricas", version) // one JSON object per line from here on
+	}
 	cfg, err := loadConfig()
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	tmpl, err := template.ParseFS(templateFS, "templates/*.html")
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	queries, err := loadQueries(cfg.queries)
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	st, err := openStore(cfg.db)
 	if err != nil {
-		log.Fatal(err)
+		logkit.Fatal(err)
 	}
 	defer st.Close()
 	st.maxGap = cfg.maxGap
 	if *imp {
 		n, err := st.load(os.Stdin, cfg.loc, *replace)
 		if err != nil {
-			log.Fatalf("import: %v", err) // #nosec G706 -- our own stdin, quoted values
+			logkit.Fatal(fmt.Errorf("import: %w", err)) // #nosec G706 -- our own stdin, quoted values
 		}
 		log.Printf("import: %d values", n)
 		return
@@ -203,9 +214,11 @@ func main() {
 		exp = &exporter{st: st, dir: cfg.exportDir, loc: cfg.loc, now: time.Now}
 	}
 	app.refresh(st)
+	m := app.newMetrics()
+	m.Health(app.dbHealth(st)) // the pages come from memory: a database that is down doesn't stop them
 	srv := &http.Server{
 		Addr:              cfg.listen,
-		Handler:           app.routes(),
+		Handler:           m.HTTP(app.routes()),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second, // keep every handler's own budget below this
@@ -234,16 +247,11 @@ func main() {
 	if app.space != nil {
 		go app.space.run(ctx, nil) // read on every visit from memory; nothing to rebuild
 	}
-	go func() {
-		<-ctx.Done()
-		shutdown, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if err := srv.Shutdown(shutdown); err != nil {
-			log.Printf("shutdown: %v", err)
-		}
-	}()
+	if err := m.Start(ctx, cfg.metrics.Listen); err != nil {
+		logkit.Fatal(err)
+	}
 	log.Printf("metricas %s listening on %s", version, cfg.listen)
-	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
-		log.Fatal(err)
+	if err := app.probes.Serve(ctx, srv); err != nil { // returns after the requests in flight end
+		logkit.Fatal(err)
 	}
 }
