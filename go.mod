@@ -3,7 +3,7 @@ module gitlab.gutocarvalho.net/open/bolha/metricas
 go 1.26.0
 
 require (
-	gitlab.gutocarvalho.net/open/base/goweb v0.35.0
+	gitlab.gutocarvalho.net/open/base/goweb v0.58.0
 	modernc.org/sqlite v1.64.0
 )
 
